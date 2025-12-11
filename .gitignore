@@ -5,6 +5,10 @@ build/
 *.log
 .env*
 
+# Next.js
+.next/
+out/
+
 # Python
 __pycache__/
 *.pyc
@@ -20,3 +24,36 @@ Thumbs.db
 *.swp
 .vscode/
 .idea/
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Logs
+*.log
+
+# Coverage directory used by tools like istanbul
+coverage
+*.lcov
+
+# nyc test coverage
+.nyc_output
+
+# Optional npm cache directory
+.npm
+
+# Optional eslint cache
+.eslintcache
+
+# Optional REPL history
+.node_repl_history
+
+# OS generated files
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
