@@ -1,0 +1,28 @@
+{
+  "id": "beginner/parameters",
+  "title": "Parameters in ROS2",
+  "description": "Parameters provide a way to configure ROS2 nodes at runtime. They allow you to change node behavior without recompiling your code.",
+  "source": "@site/docs/beginner/parameters.mdx",
+  "sourceDirName": "beginner",
+  "slug": "/beginner/parameters",
+  "permalink": "/docs/beginner/parameters",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Sabhi-Irfan/robotics-book/docs/beginner/parameters.mdx",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 4,
+  "frontMatter": {
+    "sidebar_label": "Parameters",
+    "sidebar_position": 4
+  },
+  "sidebar": "tutorialSidebar",
+  "previous": {
+    "title": "Services and Actions",
+    "permalink": "/docs/beginner/services-actions"
+  },
+  "next": {
+    "title": "Message Types",
+    "permalink": "/docs/beginner/message-types"
+  }
+}

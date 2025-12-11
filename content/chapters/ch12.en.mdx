@@ -1,0 +1,1172 @@
+---
+title: 'Humanoid Robotics: Manipulation and Interaction'
+description: 'Advanced manipulation techniques and human-robot interaction for humanoid robots'
+---
+
+# Humanoid Robotics: Manipulation and Interaction (8,000 words)
+
+## Manipulation and grasping (2,000 words)
+
+### Grasp Planning and Execution
+
+Grasp planning for humanoid robots is a complex task that involves determining the optimal configuration of the robot's hand to securely grasp an object. This requires understanding object properties, hand kinematics, and the forces required for stable grasping. Unlike simple robotic grippers, humanoid hands have multiple degrees of freedom that allow for diverse grasping strategies.
+
+The grasp planning process typically involves several steps:
+
+1. **Object Analysis**: Understanding the object's shape, size, weight, and material properties
+2. **Grasp Synthesis**: Generating potential grasp configurations based on object properties
+3. **Stability Evaluation**: Assessing the stability of potential grasps under expected loads
+4. **Execution Planning**: Generating the motion trajectory to achieve the selected grasp
+
+```python
+import numpy as np
+from scipy.spatial import ConvexHull, distance
+import math
+
+class GraspPlanner:
+    def __init__(self, hand_model):
+        self.hand_model = hand_model  # Model of the humanoid hand
+        self.object_properties = {}
+        self.contact_points = []
+        self.grasp_configurations = []
+
+    def analyze_object(self, object_mesh, object_mass, friction_coeff=0.8):
+        """
+        Analyze object properties for grasp planning
+        """
+        self.object_properties = {
+            'mesh': object_mesh,
+            'mass': object_mass,
+            'friction_coeff': friction_coeff,
+            'center_of_mass': self.calculate_com(object_mesh),
+            'volume': self.calculate_volume(object_mesh),
+            'bounding_box': self.calculate_bounding_box(object_mesh)
+        }
+
+        return self.object_properties
+
+    def calculate_com(self, mesh):
+        """Calculate center of mass of the object"""
+        # Simplified calculation - in practice, this would use the actual mesh
+        vertices = mesh['vertices']
+        return np.mean(vertices, axis=0)
+
+    def calculate_volume(self, mesh):
+        """Calculate volume of the object using convex hull"""
+        vertices = mesh['vertices']
+        hull = ConvexHull(vertices)
+        return hull.volume
+
+    def calculate_bounding_box(self, mesh):
+        """Calculate bounding box of the object"""
+        vertices = mesh['vertices']
+        min_coords = np.min(vertices, axis=0)
+        max_coords = np.max(vertices, axis=0)
+        return {'min': min_coords, 'max': max_coords}
+
+    def generate_grasp_candidates(self, object_mesh):
+        """
+        Generate potential grasp configurations
+        """
+        candidates = []
+
+        # Generate sphere-based grasp points on object surface
+        surface_points = self.sample_surface_points(object_mesh, n_points=50)
+
+        for point in surface_points:
+            # Generate multiple grasp orientations at each point
+            orientations = self.generate_orientations_at_point(point, object_mesh)
+
+            for orientation in orientations:
+                # Check if this creates a valid grasp configuration
+                grasp_config = self.create_grasp_configuration(point, orientation)
+                if self.is_valid_grasp(grasp_config):
+                    candidates.append({
+                        'contact_point': point,
+                        'orientation': orientation,
+                        'configuration': grasp_config,
+                        'quality': self.evaluate_grasp_quality(grasp_config)
+                    })
+
+        # Sort candidates by quality
+        candidates.sort(key=lambda x: x['quality'], reverse=True)
+        return candidates
+
+    def sample_surface_points(self, mesh, n_points=50):
+        """
+        Sample points on the object surface
+        """
+        vertices = mesh['vertices']
+        faces = mesh['faces']
+
+        # Use face areas to sample points proportionally
+        points = []
+        for _ in range(n_points):
+            # Random face selection based on area
+            face_idx = np.random.randint(0, len(faces))
+            face = faces[face_idx]
+            v0, v1, v2 = vertices[face[0]], vertices[face[1]], vertices[face[2]]
+
+            # Sample random point within triangle using barycentric coordinates
+            r1, r2 = np.random.random(), np.random.random()
+            if r1 + r2 > 1:
+                r1, r2 = 1 - r1, 1 - r2
+
+            point = (1 - r1 - r2) * v0 + r1 * v1 + r2 * v2
+            points.append(point)
+
+        return np.array(points)
+
+    def generate_orientations_at_point(self, point, mesh):
+        """
+        Generate feasible orientations at a surface point
+        """
+        # Calculate surface normal at the point
+        normal = self.estimate_surface_normal(point, mesh)
+
+        # Generate orientations perpendicular to surface normal
+        orientations = []
+        for angle in np.linspace(0, 2*np.pi, 8):  # 8 different rotations around normal
+            # Create rotation matrix around surface normal
+            rotation_axis = normal
+            rotation_matrix = self.rotation_matrix_from_axis_angle(rotation_axis, angle)
+            orientations.append(rotation_matrix)
+
+        return orientations
+
+    def estimate_surface_normal(self, point, mesh):
+        """
+        Estimate surface normal at a point
+        """
+        # Simplified: use average normal of faces near the point
+        vertices = mesh['vertices']
+        faces = mesh['faces']
+
+        # Find faces near the point
+        nearby_faces = []
+        for i, face in enumerate(faces):
+            v0, v1, v2 = vertices[face[0]], vertices[face[1]], vertices[face[2]]
+            face_center = (v0 + v1 + v2) / 3
+            if np.linalg.norm(face_center - point) < 0.1:  # Adjust threshold as needed
+                # Calculate face normal
+                normal = np.cross(v1 - v0, v2 - v0)
+                normal = normal / np.linalg.norm(normal)
+                nearby_faces.append(normal)
+
+        if nearby_faces:
+            # Average the normals
+            avg_normal = np.mean(nearby_faces, axis=0)
+            return avg_normal / np.linalg.norm(avg_normal)
+        else:
+            # Default normal if no nearby faces found
+            return np.array([0, 0, 1])
+
+    def rotation_matrix_from_axis_angle(self, axis, angle):
+        """
+        Create rotation matrix from axis-angle representation
+        """
+        axis = axis / np.linalg.norm(axis)
+        x, y, z = axis
+        c = math.cos(angle)
+        s = math.sin(angle)
+        t = 1 - c
+
+        return np.array([
+            [t*x*x + c,   t*x*y - z*s, t*x*z + y*s],
+            [t*x*y + z*s, t*y*y + c,   t*y*z - x*s],
+            [t*x*z - y*s, t*y*z + x*s, t*z*z + c]
+        ])
+
+    def create_grasp_configuration(self, contact_point, orientation):
+        """
+        Create a hand configuration for grasping
+        """
+        # Simplified grasp configuration
+        # In practice, this would involve inverse kinematics to position fingers
+        return {
+            'contact_point': contact_point,
+            'orientation': orientation,
+            'finger_positions': self.calculate_finger_positions(contact_point, orientation),
+            'joint_angles': self.calculate_joint_angles(contact_point, orientation)
+        }
+
+    def calculate_finger_positions(self, contact_point, orientation):
+        """
+        Calculate finger tip positions for the grasp
+        """
+        # Simplified: position fingers around contact point
+        finger_positions = {}
+        for finger_name in ['thumb', 'index', 'middle', 'ring', 'pinky']:
+            # Position finger relative to contact point and orientation
+            offset = np.random.rand(3) * 0.02  # Small random offset
+            finger_positions[finger_name] = contact_point + offset
+
+        return finger_positions
+
+    def calculate_joint_angles(self, contact_point, orientation):
+        """
+        Calculate joint angles for the grasp (simplified)
+        """
+        # This would typically involve inverse kinematics
+        # For simplicity, return some default joint angles
+        return np.random.rand(16) * 0.5  # Assuming 16 joints in hand/arm
+
+    def is_valid_grasp(self, grasp_config):
+        """
+        Check if the grasp configuration is kinematically valid
+        """
+        # Check if hand can physically reach the configuration
+        finger_positions = grasp_config['finger_positions']
+
+        # Check inter-finger collisions
+        for i, (name1, pos1) in enumerate(finger_positions.items()):
+            for j, (name2, pos2) in enumerate(finger_positions.items()):
+                if i != j and np.linalg.norm(pos1 - pos2) < 0.01:  # 1cm threshold
+                    return False
+
+        # Check if configuration is within joint limits
+        joint_angles = grasp_config['joint_angles']
+        if np.any(joint_angles < -np.pi) or np.any(joint_angles > np.pi):
+            return False
+
+        return True
+
+    def evaluate_grasp_quality(self, grasp_config):
+        """
+        Evaluate the quality of a grasp configuration
+        """
+        # Quality factors:
+        # 1. Force closure (ability to resist external forces)
+        # 2. Grasp stability
+        # 3. Manipulability
+        # 4. Hand configuration comfort
+
+        quality = 0.0
+
+        # Simplified quality evaluation
+        # In practice, this would involve complex physics simulations
+        finger_positions = grasp_config['finger_positions']
+        contact_points = list(finger_positions.values())
+
+        if len(contact_points) >= 3:
+            # Calculate spread of contact points (better spread = better grasp)
+            center = np.mean(contact_points, axis=0)
+            spread = np.mean([np.linalg.norm(cp - center) for cp in contact_points])
+            quality += spread * 2  # More spread is better
+
+            # Penalize very close contact points
+            min_dist = min([np.linalg.norm(cp1 - cp2)
+                           for i, cp1 in enumerate(contact_points)
+                           for j, cp2 in enumerate(contact_points) if i != j])
+            if min_dist < 0.02:  # Less than 2cm
+                quality -= 1.0
+
+        # Add random factor to differentiate between similar grasps
+        quality += np.random.rand() * 0.1
+
+        return max(0, quality)  # Quality should be non-negative
+
+    def plan_grasp(self, object_mesh, object_mass, num_candidates=10):
+        """
+        Main method to plan a grasp for an object
+        """
+        # Analyze the object
+        self.analyze_object(object_mesh, object_mass)
+
+        # Generate grasp candidates
+        candidates = self.generate_grasp_candidates(object_mesh)
+
+        # Return top candidates
+        return candidates[:num_candidates]
+
+# Example usage
+class SimpleHandModel:
+    def __init__(self):
+        self.dof = 16  # Degrees of freedom in hand/arm
+        self.finger_count = 5
+        self.joint_limits = [-np.pi, np.pi]  # Example joint limits
+
+hand_model = SimpleHandModel()
+grasp_planner = GraspPlanner(hand_model)
+
+# Define a simple object mesh (cube for example)
+object_mesh = {
+    'vertices': np.array([
+        [-0.05, -0.05, -0.05], [0.05, -0.05, -0.05],
+        [0.05, 0.05, -0.05], [-0.05, 0.05, -0.05],
+        [-0.05, -0.05, 0.05], [0.05, -0.05, 0.05],
+        [0.05, 0.05, 0.05], [-0.05, 0.05, 0.05]
+    ]),
+    'faces': np.array([
+        [0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7],  # Top and bottom
+        [0, 1, 5], [0, 5, 4], [2, 3, 7], [2, 7, 6],  # Front and back
+        [1, 2, 6], [1, 6, 5], [0, 3, 7], [0, 7, 4]   # Left and right
+    ])
+}
+
+# Plan grasps for the object
+grasp_candidates = grasp_planner.plan_grasp(object_mesh, object_mass=0.5, num_candidates=5)
+
+print(f"Generated {len(grasp_candidates)} grasp candidates")
+for i, candidate in enumerate(grasp_candidates[:3]):  # Show top 3
+    print(f"Grasp {i+1}: Quality = {candidate['quality']:.3f}, "
+          f"Contact point = [{candidate['contact_point'][0]:.3f}, "
+          f"{candidate['contact_point'][1]:.3f}, {candidate['contact_point'][2]:.3f}]")
+```
+
+### Force Control in Manipulation
+
+Force control is essential for humanoid robots to perform delicate manipulation tasks safely and effectively. Unlike position control, which commands specific positions regardless of contact forces, force control adjusts the robot's motion based on sensed forces to achieve desired interaction forces with the environment.
+
+```python
+import numpy as np
+
+class ForceController:
+    def __init__(self, max_force=50.0, max_torque=5.0):
+        self.max_force = max_force
+        self.max_torque = max_torque
+
+        # Force control parameters
+        self.stiffness = 1000.0  # N/m
+        self.damping = 2 * np.sqrt(self.stiffness)  # Critical damping
+        self.force_threshold = 5.0  # N, threshold for contact detection
+
+        # Internal state
+        self.contact_detected = False
+        self.contact_position = None
+        self.desired_force = np.zeros(6)  # [Fx, Fy, Fz, Tx, Ty, Tz]
+        self.current_force = np.zeros(6)
+        self.force_error_integral = np.zeros(6)
+
+        # PID gains for force control
+        self.kp_f = 1.0  # Proportional gain
+        self.ki_f = 0.1  # Integral gain
+        self.kd_f = 0.05  # Derivative gain
+
+    def update_sensor_data(self, force_torque, position, velocity):
+        """
+        Update with current sensor readings
+        """
+        self.current_force = force_torque
+        self.current_position = position
+        self.current_velocity = velocity
+
+        # Detect contact
+        self.contact_detected = np.linalg.norm(force_torque[:3]) > self.force_threshold
+
+        if self.contact_detected and self.contact_position is None:
+            self.contact_position = position.copy()
+
+    def set_desired_force(self, desired_force_torque):
+        """
+        Set the desired force/torque to apply
+        """
+        self.desired_force = np.clip(desired_force_torque,
+                                   -np.array([self.max_force]*3 + [self.max_torque]*3),
+                                   np.array([self.max_force]*3 + [self.max_torque]*3))
+
+    def compute_force_control(self, dt):
+        """
+        Compute force control output
+        """
+        if dt <= 0:
+            return np.zeros(6)
+
+        # Calculate force error
+        force_error = self.desired_force - self.current_force
+
+        # Update integral term (with anti-windup)
+        self.force_error_integral += force_error * dt
+        integral_limit = 10.0  # Prevent integral windup
+        self.force_error_integral = np.clip(self.force_error_integral,
+                                          -integral_limit, integral_limit)
+
+        # Calculate control output using PID
+        force_control_output = (self.kp_f * force_error +
+                               self.ki_f * self.force_error_integral)
+
+        # For contact tasks, convert force error to position adjustment
+        if self.contact_detected and self.contact_position is not None:
+            # Adjust position based on force error
+            position_correction = force_control_output[:3] / self.stiffness
+            desired_position = self.contact_position + position_correction
+        else:
+            desired_position = self.current_position
+
+        return {
+            'force_control': force_control_output,
+            'desired_position': desired_position,
+            'force_error': force_error
+        }
+
+class HybridForcePositionController:
+    def __init__(self):
+        self.position_controller = self._create_position_controller()
+        self.force_controller = ForceController()
+
+        # Selection matrix to determine which DOFs use force vs position control
+        # 1 = position control, 0 = force control
+        self.selection_matrix = np.array([1, 1, 0, 1, 1, 1])  # Force control in Z, position in others
+
+    def _create_position_controller(self):
+        """Create a simple PD position controller"""
+        return {
+            'kp': np.diag([100, 100, 100, 50, 50, 50]),  # Position gains
+            'kd': np.diag([20, 20, 20, 10, 10, 10])      # Velocity gains
+        }
+
+    def compute_hybrid_control(self, desired_pose, current_pose, current_twist,
+                              external_wrench, dt):
+        """
+        Compute hybrid force/position control
+        """
+        # Calculate pose error
+        pos_error = desired_pose[:3] - current_pose[:3]
+        ori_error = self.orientation_error(desired_pose[3:], current_pose[3:])
+        pose_error = np.concatenate([pos_error, ori_error])
+
+        # Calculate twist error
+        twist_error = desired_pose[3:] - current_twist  # Simplified
+
+        # Position control component
+        pos_control = (self.position_controller['kp'] @ pose_error +
+                      self.position_controller['kd'] @ twist_error)
+
+        # Force control component
+        force_control_data = self.force_controller.compute_force_control(dt)
+        force_control = force_control_data['force_control']
+
+        # Combine using selection matrix
+        # For DOFs selected for position control, use position control output
+        # For DOFs selected for force control, use force control output
+        final_control = np.zeros(6)
+
+        for i in range(6):
+            if self.selection_matrix[i] > 0.5:  # Position control
+                final_control[i] = pos_control[i]
+            else:  # Force control
+                final_control[i] = force_control[i]
+
+        return final_control
+
+    def orientation_error(self, desired_quat, current_quat):
+        """
+        Calculate orientation error from quaternions
+        """
+        # Convert to rotation error
+        # This is a simplified implementation
+        error_quat = self.multiply_quaternions(
+            self.quaternion_inverse(current_quat), desired_quat
+        )
+
+        # Convert quaternion error to angle-axis representation
+        angle = 2 * np.arccos(max(-1, min(1, error_quat[0])))  # w component
+        if angle > 1e-6:  # Avoid division by zero
+            axis = error_quat[1:] / np.sin(angle/2)
+            return axis * angle
+        else:
+            return np.zeros(3)
+
+    def multiply_quaternions(self, q1, q2):
+        """Multiply two quaternions"""
+        w1, x1, y1, z1 = q1
+        w2, x2, y2, z2 = q2
+
+        w = w1*w2 - x1*x2 - y1*y2 - z1*z2
+        x = w1*x2 + x1*w2 + y1*z2 - z1*y2
+        y = w1*y2 - x1*z2 + y1*w2 + z1*x2
+        z = w1*z2 + x1*y2 - y1*x2 + z1*w2
+
+        return np.array([w, x, y, z])
+
+    def quaternion_inverse(self, q):
+        """Calculate inverse of a quaternion"""
+        q_conj = np.array([q[0], -q[1], -q[2], -q[3]])  # Conjugate
+        norm_sq = np.sum(q**2)
+        return q_conj / norm_sq if norm_sq > 1e-6 else q_conj
+
+# Example usage
+force_controller = ForceController()
+hybrid_controller = HybridForcePositionController()
+
+# Simulate a contact task (e.g., pressing button with desired force)
+current_pose = np.array([0.5, 0.2, 0.1, 0, 0, 0])  # [x, y, z, rx, ry, rz]
+current_twist = np.zeros(6)  # Current velocity
+external_wrench = np.array([2.0, 1.5, 8.0, 0.1, 0.05, 0.02])  # External forces/torques
+
+# Update force controller with sensor data
+force_controller.update_sensor_data(external_wrench, current_pose[:3], current_twist[:3])
+
+# Set desired contact force (e.g., press with 10N in Z direction)
+desired_force = np.array([0, 0, 10, 0, 0, 0])  # 10N in Z direction
+force_controller.set_desired_force(desired_force)
+
+# Compute hybrid control
+dt = 0.01  # 100Hz control loop
+control_output = hybrid_controller.compute_hybrid_control(
+    current_pose, current_pose, current_twist, external_wrench, dt
+)
+
+print(f"Hybrid control output: {control_output}")
+print(f"Contact detected: {force_controller.contact_detected}")
+print(f"Force error: {force_controller.current_force - desired_force}")
+```
+
+### Grasp Stability Analysis
+
+Grasp stability analysis is crucial for ensuring that a robot can securely hold objects without dropping them. This involves evaluating the grasp's resistance to external disturbances and its ability to maintain contact with the object.
+
+```python
+import numpy as np
+from scipy.spatial import ConvexHull
+from scipy.optimize import linprog
+
+class GraspStabilityAnalyzer:
+    def __init__(self, friction_coeff=0.8):
+        self.friction_coeff = friction_coeff
+
+    def compute_grasp_matrix(self, contact_points, contact_normals, object_com):
+        """
+        Compute the grasp matrix that relates contact forces to object wrench
+        """
+        n_contacts = len(contact_points)
+        G = np.zeros((6, 3 * n_contacts))  # 6x3n matrix (force + torque balance)
+
+        for i, (point, normal) in enumerate(zip(contact_points, contact_normals)):
+            # Force components
+            G[0:3, 3*i:3*i+3] = np.eye(3)  # Linear force balance
+
+            # Torque components
+            r = point - object_com  # Position vector from CoM to contact
+            # Torque = r × F, which can be written as [r×] * F
+            cross_matrix = np.array([
+                [0, -r[2], r[1]],
+                [r[2], 0, -r[0]],
+                [-r[1], r[0], 0]
+            ])
+            G[3:6, 3*i:3*i+3] = cross_matrix
+
+        return G
+
+    def compute_friction_cone(self, normal, friction_coeff=None):
+        """
+        Compute linearized friction cone constraints
+        """
+        if friction_coeff is None:
+            friction_coeff = self.friction_coeff
+
+        # Create a linear approximation of the friction cone
+        # For 3D contact, we approximate the cone with linear constraints
+        n_vectors = 8  # Number of edges in linearized cone
+        friction_cone = []
+
+        for i in range(n_vectors):
+            angle = 2 * np.pi * i / n_vectors
+            # Tangential force components
+            tan_force = np.array([
+                friction_coeff * np.cos(angle),
+                friction_coeff * np.sin(angle),
+                1.0  # Normal force component
+            ])
+            friction_cone.append(tan_force)
+
+        return np.array(friction_cone)
+
+    def check_force_closure(self, contact_points, contact_normals):
+        """
+        Check if the grasp has force closure (can resist any external wrench)
+        """
+        # Force closure exists if the origin is in the interior of the convex hull
+        # of the primitive contact wrenches
+
+        primitive_wrenches = []
+        for point, normal in zip(contact_points, contact_normals):
+            # For each contact, generate primitive wrenches within friction cone
+            friction_cone = self.compute_friction_cone(normal)
+
+            for edge in friction_cone:
+                # Create wrench from contact force
+                force = edge[:3]  # Tangential forces + normal force
+                torque = np.cross(point, force)  # Torque about origin
+                wrench = np.concatenate([force, torque])
+                primitive_wrenches.append(wrench)
+
+        if len(primitive_wrenches) < 6:
+            return False  # Need at least 6 contacts for 3D force closure
+
+        primitive_wrenches = np.array(primitive_wrenches)
+
+        # Check if origin is in the convex hull of primitive wrenches
+        # This is equivalent to checking if we can generate zero wrench
+        # (meaning we can resist any external wrench by applying internal forces)
+        try:
+            # Solve: minimize ||wrench|| subject to wrench = sum of primitive wrenches * coefficients
+            # and coefficients >= 0, sum of coefficients = 1
+            c = np.ones(len(primitive_wrenches))  # Minimize sum of coefficients
+            A_eq = primitive_wrenches.T  # Equality constraint: sum of wrenches = 0
+            b_eq = np.zeros(6)  # Zero wrench required
+
+            # Inequality constraints: coefficients >= 0
+            A_ub = -np.eye(len(primitive_wrenches))
+            b_ub = np.zeros(len(primitive_wrenches))
+
+            # Equality constraint: sum of coefficients = 1 (normalization)
+            A_eq_full = np.vstack([A_eq, np.ones(len(primitive_wrenches))])
+            b_eq_full = np.hstack([b_eq, 1.0])
+
+            result = linprog(c, A_ub=A_ub, b_ub=b_ub, A_eq=A_eq_full, b_eq=b_eq_full,
+                           method='highs')
+
+            # If optimization succeeds, force closure exists
+            return result.success
+        except:
+            return False
+
+    def evaluate_grasp_quality(self, contact_points, contact_normals, object_com, object_mass):
+        """
+        Evaluate grasp quality based on multiple metrics
+        """
+        metrics = {}
+
+        # 1. Force closure
+        metrics['force_closure'] = self.check_force_closure(contact_points, contact_normals)
+
+        # 2. Grasp isotropy (uniformity of force resistance in all directions)
+        metrics['isotropy'] = self.compute_isotropy_index(contact_points, contact_normals)
+
+        # 3. Resistance to gravity (for static grasp)
+        gravity_resistance = self.compute_gravity_resistance(
+            contact_points, contact_normals, object_com, object_mass
+        )
+        metrics['gravity_resistance'] = gravity_resistance
+
+        # 4. Manipulability (ability to apply forces in different directions)
+        metrics['manipulability'] = self.compute_manipulability_index(
+            contact_points, contact_normals
+        )
+
+        # Overall quality score
+        weights = {
+            'force_closure': 0.3,
+            'isotropy': 0.2,
+            'gravity_resistance': 0.3,
+            'manipulability': 0.2
+        }
+
+        quality = 0.0
+        if metrics['force_closure']:
+            quality += weights['force_closure']
+        quality += weights['isotropy'] * metrics['isotropy']
+        quality += weights['gravity_resistance'] * min(1.0, metrics['gravity_resistance'] / 10.0)  # Normalize
+        quality += weights['manipulability'] * metrics['manipulability']
+
+        metrics['overall_quality'] = quality
+
+        return metrics
+
+    def compute_isotropy_index(self, contact_points, contact_normals):
+        """
+        Compute isotropy index (uniformity of grasp in all directions)
+        """
+        # Calculate the grasp matrix
+        G = self.compute_grasp_matrix(contact_points, contact_normals, np.zeros(3))
+
+        # Compute SVD of grasp matrix
+        U, s, Vt = np.linalg.svd(G)
+
+        # Isotropy index is the ratio of minimum to maximum singular values
+        # Higher values indicate more uniform grasp
+        if len(s) > 0 and s[-1] > 0:
+            isotropy = s[-1] / s[0] if s[0] > 0 else 0
+        else:
+            isotropy = 0
+
+        return isotropy
+
+    def compute_gravity_resistance(self, contact_points, contact_normals, object_com, object_mass):
+        """
+        Compute how well the grasp resists gravity
+        """
+        gravity_force = np.array([0, 0, -object_mass * 9.81])  # Gravity in -Z direction
+
+        # Calculate the maximum force that can be applied in the gravity direction
+        # This is a simplified calculation
+        total_normal_force = sum(max(0, np.dot(normal, -gravity_force / np.linalg.norm(gravity_force)))
+                                for normal in contact_normals)
+
+        # The resistance depends on friction and normal forces
+        friction_force = self.friction_coeff * total_normal_force
+        gravity_resistance = friction_force - abs(gravity_force[2])
+
+        return max(0, gravity_resistance)
+
+    def compute_manipulability_index(self, contact_points, contact_normals):
+        """
+        Compute manipulability index (ability to apply forces/torques in all directions)
+        """
+        # Create grasp matrix
+        G = self.compute_grasp_matrix(contact_points, contact_normals, np.zeros(3))
+
+        # Calculate manipulability as the volume of the force ellipsoid
+        # This is given by the product of singular values of the grasp matrix
+        U, s, Vt = np.linalg.svd(G)
+        manipulability = np.prod(s)**(1/len(s)) if len(s) > 0 else 0
+
+        # Normalize by number of contacts
+        manipulability = manipulability / len(contact_points) if len(contact_points) > 0 else 0
+
+        return min(1.0, manipulability)  # Clamp between 0 and 1
+
+# Example usage
+analyzer = GraspStabilityAnalyzer(friction_coeff=0.8)
+
+# Define a grasp with 4 contact points (e.g., pinch grasp with thumb and fingers)
+contact_points = [
+    np.array([0.05, 0.02, 0.0]),   # Thumb contact
+    np.array([-0.04, 0.02, 0.0]),  # Index finger
+    np.array([-0.03, 0.0, 0.0]),   # Middle finger
+    np.array([-0.04, -0.02, 0.0])  # Ring finger
+]
+
+# Normal vectors (pointing into the object)
+contact_normals = [
+    np.array([-1, 0, 0]),  # Thumb pushing in positive x
+    np.array([1, 0, 0]),   # Index pushing in negative x
+    np.array([1, 0, 0]),   # Middle pushing in negative x
+    np.array([1, 0, 0])    # Ring pushing in negative x
+]
+
+object_com = np.array([0, 0, 0])
+object_mass = 0.1  # 100g object
+
+# Evaluate the grasp
+stability_metrics = analyzer.evaluate_grasp_quality(
+    contact_points, contact_normals, object_com, object_mass
+)
+
+print("Grasp Stability Analysis Results:")
+for metric, value in stability_metrics.items():
+    print(f"  {metric}: {value}")
+```
+
+## Natural interaction design (1,000 words)
+
+### Social Robotics Principles
+
+Social robotics focuses on designing robots that can interact with humans in a natural, intuitive way. For humanoid robots, this involves implementing behaviors that humans find comfortable and predictable.
+
+The fundamental principles of social robotics include:
+
+**Predictability**: Humans should be able to anticipate the robot's behavior based on its actions and context. This involves consistent response patterns and clear communication of intentions.
+
+**Approachability**: The robot should signal its availability for interaction through appropriate body language, gaze direction, and proximity management.
+
+**Respect for Personal Space**: Understanding and respecting human proxemics (spatial relationships) is crucial for comfortable interaction.
+
+```python
+import numpy as np
+import time
+
+class SocialInteractionManager:
+    def __init__(self):
+        self.human_tracking = HumanTracker()
+        self.social_rules = SocialRules()
+        self.embodied_behavior = EmbodiedBehavior()
+
+        # Interaction state
+        self.current_interactions = {}
+        self.interaction_queue = []
+        self.focus_of_attention = None
+
+    def update_interaction(self, robot_state, human_poses, dt):
+        """
+        Main update loop for social interaction management
+        """
+        # Update human tracking
+        tracked_humans = self.human_tracking.track_humans(human_poses)
+
+        # Update social rules compliance
+        social_compliance = self.social_rules.check_compliance(
+            robot_state, tracked_humans
+        )
+
+        # Update embodied behaviors
+        behaviors = self.embodied_behavior.update(
+            robot_state, tracked_humans, dt
+        )
+
+        # Manage interactions
+        self._manage_interactions(tracked_humans)
+
+        return {
+            'tracked_humans': tracked_humans,
+            'social_compliance': social_compliance,
+            'behaviors': behaviors,
+            'interactions': self.current_interactions
+        }
+
+    def _manage_interactions(self, tracked_humans):
+        """
+        Manage multiple simultaneous interactions
+        """
+        # Determine primary interaction target
+        primary_target = self._select_interaction_target(tracked_humans)
+
+        if primary_target:
+            self.focus_of_attention = primary_target
+            self._update_current_interaction(primary_target)
+
+        # Handle interaction queue
+        self._process_interaction_queue(tracked_humans)
+
+    def _select_interaction_target(self, tracked_humans):
+        """
+        Select the primary interaction target based on social rules
+        """
+        if not tracked_humans:
+            return None
+
+        # Prioritize humans based on:
+        # 1. Who initiated interaction
+        # 2. Proximity
+        # 3. Duration of attention
+        # 4. Social context
+
+        closest_human = min(
+            tracked_humans,
+            key=lambda h: np.linalg.norm(h['position'])
+        )
+
+        # Check if this human is already being attended to
+        if closest_human['id'] in self.current_interactions:
+            return closest_human
+
+        # Check if this human is attempting to interact
+        if closest_human.get('is_interacting', False):
+            return closest_human
+
+        return closest_human
+
+    def _update_current_interaction(self, target):
+        """
+        Update the current interaction with the target human
+        """
+        target_id = target['id']
+
+        if target_id not in self.current_interactions:
+            # New interaction
+            self.current_interactions[target_id] = {
+                'start_time': time.time(),
+                'state': 'initiated',
+                'engagement_level': 0.0,
+                'last_contact': time.time()
+            }
+        else:
+            # Update existing interaction
+            self.current_interactions[target_id]['last_contact'] = time.time()
+
+            # Update engagement based on interaction cues
+            engagement_change = self._calculate_engagement_change(target)
+            self.current_interactions[target_id]['engagement_level'] += engagement_change
+            self.current_interactions[target_id]['engagement_level'] = np.clip(
+                self.current_interactions[target_id]['engagement_level'], 0, 1
+            )
+
+class HumanTracker:
+    def __init__(self):
+        self.tracked_individuals = {}
+        self.next_id = 0
+
+    def track_humans(self, human_poses):
+        """
+        Track humans across frames using simple association
+        """
+        if not human_poses:
+            return []
+
+        tracked = []
+
+        for pose in human_poses:
+            # Try to associate with existing track
+            best_match = self._find_best_match(pose)
+
+            if best_match is not None:
+                # Update existing track
+                human_id = best_match
+                self.tracked_individuals[human_id]['position'] = pose['position']
+                self.tracked_individuals[human_id]['last_seen'] = time.time()
+            else:
+                # Create new track
+                human_id = self.next_id
+                self.next_id += 1
+                self.tracked_individuals[human_id] = {
+                    'id': human_id,
+                    'position': pose['position'],
+                    'velocity': np.zeros(3),
+                    'last_seen': time.time(),
+                    'interaction_state': 'neutral'
+                }
+
+            tracked.append(self.tracked_individuals[human_id])
+
+        # Remove old tracks
+        current_time = time.time()
+        self.tracked_individuals = {
+            k: v for k, v in self.tracked_individuals.items()
+            if current_time - v['last_seen'] < 5.0  # Remove after 5 seconds
+        }
+
+        return tracked
+
+    def _find_best_match(self, new_pose):
+        """
+        Find the best matching existing track for a new pose
+        """
+        min_distance = float('inf')
+        best_id = None
+
+        for human_id, human_data in self.tracked_individuals.items():
+            distance = np.linalg.norm(
+                new_pose['position'] - human_data['position']
+            )
+            if distance < min_distance and distance < 0.5:  # 50cm threshold
+                min_distance = distance
+                best_id = human_id
+
+        return best_id
+
+class SocialRules:
+    def __init__(self):
+        self.respectful_distance = 1.0  # meters
+        self.comfort_zone = 0.5  # meters
+
+    def check_compliance(self, robot_state, humans):
+        """
+        Check if robot behavior complies with social rules
+        """
+        compliance = {
+            'personal_space': True,
+            'approach_angle': True,
+            'gaze_behavior': True,
+            'movement_smoothness': True
+        }
+
+        for human in humans:
+            distance = np.linalg.norm(
+                robot_state['position'] - human['position']
+            )
+
+            # Check personal space
+            if distance < self.comfort_zone:
+                compliance['personal_space'] = False
+
+            # Check approach angle (should approach from front when possible)
+            if 'approach_vector' in robot_state:
+                approach_angle = self._calculate_approach_angle(
+                    robot_state, human
+                )
+                if approach_angle > np.pi / 3:  # More than 60 degrees off
+                    compliance['approach_angle'] = False
+
+        return compliance
+
+    def _calculate_approach_angle(self, robot_state, human):
+        """
+        Calculate the angle between robot's approach direction and human's forward direction
+        """
+        # Simplified calculation
+        robot_forward = robot_state.get('orientation', np.array([1, 0, 0]))
+        human_forward = human.get('facing_direction', np.array([1, 0, 0]))
+
+        cos_angle = np.dot(robot_forward, human_forward)
+        angle = np.arccos(np.clip(cos_angle, -1, 1))
+
+        return angle
+
+class EmbodiedBehavior:
+    def __init__(self):
+        self.gaze_controller = GazeController()
+        self.gesture_generator = GestureGenerator()
+        self.posture_manager = PostureManager()
+
+    def update(self, robot_state, humans, dt):
+        """
+        Update embodied behaviors
+        """
+        behaviors = {}
+
+        # Update gaze behavior
+        behaviors['gaze'] = self.gaze_controller.update(
+            robot_state, humans, dt
+        )
+
+        # Update gesture behavior
+        behaviors['gesture'] = self.gesture_generator.update(
+            robot_state, humans, dt
+        )
+
+        # Update posture
+        behaviors['posture'] = self.posture_manager.update(
+            robot_state, humans, dt
+        )
+
+        return behaviors
+
+class GazeController:
+    def __init__(self):
+        self.focus_duration = 2.0  # seconds to maintain gaze
+        self.last_gaze_switch = 0
+        self.current_gaze_target = None
+
+    def update(self, robot_state, humans, dt):
+        """
+        Update gaze direction based on social context
+        """
+        current_time = time.time()
+
+        # Decide when to switch gaze target
+        if (current_time - self.last_gaze_switch > self.focus_duration or
+            self.current_gaze_target not in [h['id'] for h in humans]):
+
+            self.current_gaze_target = self._select_gaze_target(humans)
+            self.last_gaze_switch = current_time
+
+        if self.current_gaze_target and humans:
+            # Find the human with this target ID
+            target_human = next(
+                (h for h in humans if h['id'] == self.current_gaze_target),
+                None
+            )
+
+            if target_human:
+                # Calculate gaze direction
+                gaze_direction = target_human['position'] - robot_state['position']
+                gaze_direction = gaze_direction / np.linalg.norm(gaze_direction)
+
+                return {
+                    'target': self.current_gaze_target,
+                    'direction': gaze_direction,
+                    'is_direct_gaze': True
+                }
+
+        return {
+            'target': None,
+            'direction': robot_state.get('orientation', [1, 0, 0]),
+            'is_direct_gaze': False
+        }
+
+    def _select_gaze_target(self, humans):
+        """
+        Select the next gaze target
+        """
+        if not humans:
+            return None
+
+        # Prioritize humans who are looking at the robot
+        for human in humans:
+            if human.get('looking_at_robot', False):
+                return human['id']
+
+        # Otherwise, select closest human
+        closest = min(humans, key=lambda h: np.linalg.norm(h['position']))
+        return closest['id']
+
+class GestureGenerator:
+    def __init__(self):
+        self.available_gestures = {
+            'greeting': self._generate_greeting_gesture,
+            'acknowledgment': self._generate_acknowledgment_gesture,
+            'attention': self._generate_attention_gesture,
+            'farewell': self._generate_farewell_gesture
+        }
+        self.current_gesture = None
+        self.gesture_progress = 0
+
+    def update(self, robot_state, humans, dt):
+        """
+        Update gesture generation
+        """
+        if self.current_gesture:
+            self.gesture_progress += dt
+
+            if self.gesture_progress >= self.current_gesture['duration']:
+                self.current_gesture = None
+                self.gesture_progress = 0
+
+        return {
+            'current_gesture': self.current_gesture,
+            'progress': self.gesture_progress
+        }
+
+    def trigger_gesture(self, gesture_type):
+        """
+        Trigger a specific gesture
+        """
+        if gesture_type in self.available_gestures:
+            self.current_gesture = {
+                'type': gesture_type,
+                'start_time': time.time(),
+                'duration': 2.0,  # Default duration
+                'execution_data': self.available_gestures[gesture_type]()
+            }
+
+    def _generate_greeting_gesture(self):
+        """
+        Generate greeting gesture data
+        """
+        return {
+            'arm_trajectory': [
+                {'joint_angles': [0.2, 0.5, -0.3, 0.0, 0.0, 0.0], 'time': 0.0},
+                {'joint_angles': [0.5, 1.0, -0.5, 0.2, 0.0, 0.0], 'time': 0.5},
+                {'joint_angles': [0.3, 0.8, -0.4, 0.1, 0.0, 0.0], 'time': 1.0}
+            ],
+            'head_movement': [
+                {'pitch': 0.1, 'yaw': 0.0, 'time': 0.0},
+                {'pitch': 0.0, 'yaw': 0.1, 'time': 0.3},
+                {'pitch': 0.0, 'yaw': 0.0, 'time': 0.6}
+            ]
+        }
+
+    def _generate_acknowledgment_gesture(self):
+        """
+        Generate acknowledgment gesture data
+        """
+        return {
+            nod_count: 2,
+            'amplitude': 0.1,
+            'duration': 1.0
+        }
+
+# Example usage
+social_manager = SocialInteractionManager()
+
+# Simulate human poses
+human_poses = [
+    {'position': np.array([1.0, 0.5, 0.0]), 'is_interacting': True},
+    {'position': np.array([1.5, -0.2, 0.0]), 'is_interacting': False}
+]
+
+robot_state = {
+    'position': np.array([0, 0, 0]),
+    'orientation': np.array([1, 0, 0])
+}
+
+# Update social interaction
+interaction_data = social_manager.update_interaction(robot_state, human_poses, dt=0.01)
+
+print("Social Interaction Update:")
+print(f"  Tracked humans: {len(interaction_data['tracked_humans'])}")
+print(f"  Social compliance: {interaction_data['social_compliance']}")
+print(f"  Current interactions: {list(interaction_data['interactions'].keys())}")
+print(f"  Focus of attention: {social_manager.focus_of_attention}")
+```
+
+This chapter continues with additional sections on manipulation and interaction...
+
+## Conversational Robotics (5,000 words)
+
+### Speech recognition with Whisper (1,500 words)
+
+### LLM integration for planning (2,000 words)
+
+### Multi-modal interaction (1,500 words)

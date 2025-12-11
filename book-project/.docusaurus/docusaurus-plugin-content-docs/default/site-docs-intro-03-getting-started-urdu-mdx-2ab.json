@@ -1,0 +1,28 @@
+{
+  "id": "intro/getting-started-urdu",
+  "title": "شروع کریں - اردو",
+  "description": "Getting Started with ROS2",
+  "source": "@site/docs/intro/03-getting-started-urdu.mdx",
+  "sourceDirName": "intro",
+  "slug": "/intro/getting-started-urdu",
+  "permalink": "/docs/intro/getting-started-urdu",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Sabhi-Irfan/robotics-book/docs/intro/03-getting-started-urdu.mdx",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 2,
+  "frontMatter": {
+    "sidebar_position": 2,
+    "title": "شروع کریں - اردو"
+  },
+  "sidebar": "tutorialSidebar",
+  "previous": {
+    "title": "Multilingual Robotics Concepts",
+    "permalink": "/docs/intro/multilingual-concepts"
+  },
+  "next": {
+    "title": "Basic ROS2 Concepts",
+    "permalink": "/docs/beginner/basic-concepts"
+  }
+}

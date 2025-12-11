@@ -1,0 +1,28 @@
+{
+  "id": "tutorials/navigation-tutorial",
+  "title": "Understanding Robot Navigation",
+  "description": "Robot navigation is the process by which a robot determines how to move from one location to another in its environment. This concept varies in complexity depending on your experience level.",
+  "source": "@site/docs/tutorials/navigation-tutorial.mdx",
+  "sourceDirName": "tutorials",
+  "slug": "/tutorials/navigation-tutorial",
+  "permalink": "/docs/tutorials/navigation-tutorial",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Sabhi-Irfan/robotics-book/docs/tutorials/navigation-tutorial.mdx",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 2,
+  "frontMatter": {
+    "sidebar_position": 2,
+    "title": "Understanding Robot Navigation"
+  },
+  "sidebar": "tutorialSidebar",
+  "previous": {
+    "title": "Intermediate ROS2 Patterns",
+    "permalink": "/docs/intermediate/intermediate-patterns"
+  },
+  "next": {
+    "title": "ROS2 Publisher Implementation",
+    "permalink": "/docs/tutorials/publisher-tutorial"
+  }
+}

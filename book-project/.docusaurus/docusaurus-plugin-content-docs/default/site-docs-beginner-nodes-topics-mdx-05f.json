@@ -1,0 +1,28 @@
+{
+  "id": "beginner/nodes-topics",
+  "title": "Nodes and Topics in ROS2",
+  "description": "In this section, we'll explore the fundamental concepts of Nodes and Topics in ROS2, which form the backbone of communication in robotic systems.",
+  "source": "@site/docs/beginner/nodes-topics.mdx",
+  "sourceDirName": "beginner",
+  "slug": "/beginner/nodes-topics",
+  "permalink": "/docs/beginner/nodes-topics",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Sabhi-Irfan/robotics-book/docs/beginner/nodes-topics.mdx",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 2,
+  "frontMatter": {
+    "sidebar_label": "Nodes and Topics",
+    "sidebar_position": 2
+  },
+  "sidebar": "tutorialSidebar",
+  "previous": {
+    "title": "ROS2 بنیادی اصول - اردو",
+    "permalink": "/docs/beginner/ros2-basics-urdu"
+  },
+  "next": {
+    "title": "Services and Actions",
+    "permalink": "/docs/beginner/services-actions"
+  }
+}

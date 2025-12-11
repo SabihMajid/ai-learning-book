@@ -1,0 +1,141 @@
+---
+sidebar_label: 'Parameters'
+sidebar_position: 4
+---
+
+# Parameters in ROS2
+
+Parameters provide a way to configure ROS2 nodes at runtime. They allow you to change node behavior without recompiling your code.
+
+## Understanding Parameters
+
+Parameters in ROS2 are:
+- Key-value pairs that can be set at runtime
+- Dynamically reconfigurable (in most cases)
+- Typed (int, float, string, bool, list)
+- Namespaced to prevent conflicts
+
+## Setting Parameters in a Node
+
+```python
+import rclpy
+from rclpy.node import Node
+
+class ParameterNode(Node):
+    def __init__(self):
+        super().__init__('parameter_node')
+        
+        # Declare parameters with default values
+        self.declare_parameter('robot_name', 'turtlebot')
+        self.declare_parameter('max_velocity', 0.5)
+        self.declare_parameter('use_camera', True)
+        self.declare_parameter('sensor_ids', [1, 2, 3])
+        
+        # Get parameter values
+        robot_name = self.get_parameter('robot_name').value
+        max_velocity = self.get_parameter('max_velocity').value
+        use_camera = self.get_parameter('use_camera').value
+        sensor_ids = self.get_parameter('sensor_ids').value
+        
+        self.get_logger().info(f'Robot name: {robot_name}')
+        self.get_logger().info(f'Max velocity: {max_velocity}')
+        self.get_logger().info(f'Use camera: {use_camera}')
+        self.get_logger().info(f'Sensor IDs: {sensor_ids}')
+        
+        # Set a callback for parameter changes
+        self.add_on_set_parameters_callback(self.parameter_callback)
+
+    def parameter_callback(self, params):
+        for param in params:
+            self.get_logger().info(f'Parameter {param.name} changed to {param.value}')
+        return SetParametersResult(successful=True)
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = ParameterNode()
+    rclpy.spin(node)
+    node.destroy_node()
+    rclpy.shutdown()
+
+if __name__ == '__main__':
+    main()
+```
+
+## YAML Parameter Files
+
+You can define parameters in YAML files that can be loaded at runtime:
+
+```yaml
+# config/my_robot_params.yaml
+parameter_node:
+  ros__parameters:
+    robot_name: "my_robot"
+    max_velocity: 1.0
+    use_camera: false
+    sensor_ids: [5, 6, 7, 8]
+```
+
+## Launch Files with Parameters
+
+```python
+from launch import LaunchDescription
+from launch_ros.actions import Node
+
+def generate_launch_description():
+    return LaunchDescription([
+        Node(
+            package='my_package',
+            executable='parameter_node',
+            name='parameter_node',
+            parameters=[
+                {'robot_name': 'launch_robot'},
+                {'max_velocity': 0.8},
+                {'use_camera': True},
+                '/path/to/params.yaml'
+            ]
+        )
+    ])
+```
+
+## Command Line Parameter Setting
+
+You can also set parameters via command line:
+
+```bash
+# Set a single parameter
+ros2 run my_package parameter_node --ros-args -p robot_name:=new_robot
+
+# Load parameters from a file
+ros2 run my_package parameter_node --ros-args --params-file config/params.yaml
+```
+
+## Parameter Descriptions and Validation
+
+```python
+from rclpy.parameter import Parameter
+from rcl_interfaces.msg import ParameterDescriptor
+from rcl_interfaces.msg import FloatingPointRange
+
+def __init__(self):
+    super().__init__('parameter_node')
+    
+    # Declare with descriptor for validation
+    vel_descriptor = ParameterDescriptor(
+        description='Maximum velocity for the robot',
+        floating_point_range=[FloatingPointRange(from_value=0.0, to_value=5.0, step=0.1)]
+    )
+    
+    self.declare_parameter('max_velocity', 0.5, vel_descriptor)
+```
+
+## Best Practices
+
+- Use descriptive parameter names
+- Provide sensible default values
+- Validate parameter values in callbacks
+- Document parameters in your node's documentation
+- Group related parameters logically
+
+## Next Steps
+
+Now that we've covered the core communication patterns in ROS2, we'll move on to more advanced topics like TF2 transforms and how they're used in robotics.

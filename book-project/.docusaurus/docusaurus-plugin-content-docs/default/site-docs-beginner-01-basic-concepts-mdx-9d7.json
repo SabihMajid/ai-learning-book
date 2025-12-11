@@ -1,0 +1,28 @@
+{
+  "id": "beginner/basic-concepts",
+  "title": "Basic ROS2 Concepts",
+  "description": "This chapter covers fundamental ROS2 concepts that every robotics developer should understand. We'll explore nodes, topics, services, and other essential building blocks.",
+  "source": "@site/docs/beginner/01-basic-concepts.mdx",
+  "sourceDirName": "beginner",
+  "slug": "/beginner/basic-concepts",
+  "permalink": "/docs/beginner/basic-concepts",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Sabhi-Irfan/robotics-book/docs/beginner/01-basic-concepts.mdx",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 1,
+  "frontMatter": {
+    "sidebar_position": 1,
+    "title": "Basic ROS2 Concepts"
+  },
+  "sidebar": "tutorialSidebar",
+  "previous": {
+    "title": "شروع کریں - اردو",
+    "permalink": "/docs/intro/getting-started-urdu"
+  },
+  "next": {
+    "title": "ROS2 بنیادی اصول - اردو",
+    "permalink": "/docs/beginner/ros2-basics-urdu"
+  }
+}

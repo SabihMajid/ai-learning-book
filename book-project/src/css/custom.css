@@ -1,0 +1,212 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  code {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+@layer components {
+  .neon-border {
+    @apply border border-accent-green-500 shadow-neon;
+  }
+
+  .cyber-border {
+    @apply border border-accent-blue-500 shadow-cyber;
+  }
+
+  .charcoal-bg {
+    @apply bg-charcoal-900 text-charcoal-100;
+  }
+
+  .card {
+    @apply bg-charcoal-800 border border-charcoal-700 rounded-lg p-6 shadow-charcoal transition-all duration-300;
+  }
+
+  .btn-primary {
+    @apply bg-accent-green-600 hover:bg-accent-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-300;
+  }
+
+  .btn-secondary {
+    @apply bg-charcoal-700 hover:bg-charcoal-600 text-charcoal-100 font-medium py-2 px-4 rounded-lg border border-charcoal-600 transition-colors duration-300;
+  }
+
+  .btn-accent {
+    @apply bg-accent-blue-600 hover:bg-accent-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-300;
+  }
+
+  /* Enhanced mode specific styles */
+  .mode-student {
+    @apply bg-charcoal-900 text-charcoal-100;
+  }
+
+  .mode-scholar {
+    @apply bg-gradient-to-br from-charcoal-900 to-accent-blue-900 text-charcoal-100;
+  }
+
+  .mode-tutor {
+    @apply bg-gradient-to-br from-charcoal-900 to-accent-green-900 text-charcoal-100;
+  }
+
+  /* Code block enhancements */
+  .code-block {
+    @apply bg-charcoal-900 rounded-lg p-4 my-4 border border-charcoal-700 font-mono text-sm overflow-x-auto;
+  }
+
+  /* Admonitions */
+  .admonition {
+    @apply rounded-lg p-4 my-4 border-l-4;
+  }
+
+  .admonition-note {
+    @apply border-l-accent-blue-500 bg-blue-900/20;
+  }
+
+  .admonition-tip {
+    @apply border-l-accent-green-500 bg-green-900/20;
+  }
+
+  .admonition-warning {
+    @apply border-l-yellow-500 bg-yellow-900/20;
+  }
+
+  .admonition-caution {
+    @apply border-l-red-500 bg-red-900/20;
+  }
+}
+
+@layer utilities {
+  .vr-ready {
+    /* For future VR implementation */
+  }
+
+  /* Enhanced animations */
+  .animate-pulse-slow {
+    animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  .animate-fade-in-up {
+    animation: fadeInUp 0.5s ease-out;
+  }
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Enhanced shadows */
+  .shadow-neon {
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+  }
+
+  .shadow-cyber {
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.6);
+  }
+
+  .shadow-charcoal {
+    box-shadow: 0 4px 6px -1px rgba(17, 24, 39, 0.1), 0 2px 4px -1px rgba(17, 24, 39, 0.06);
+  }
+
+  /* Progress bar styles */
+  .progress-bar {
+    @apply h-2 rounded-full bg-charcoal-700 overflow-hidden;
+  }
+
+  .progress-bar-fill {
+    @apply h-full bg-accent-green-500 rounded-full transition-all duration-500 ease-out;
+  }
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-charcoal-800;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-charcoal-600 rounded-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-charcoal-500;
+}
+
+/* Enhanced code block styling */
+.token.comment,
+.token.prolog,
+.token.doctype,
+.token.cdata {
+  @apply text-gray-500;
+}
+
+.token.punctuation {
+  @apply text-charcoal-300;
+}
+
+.token.property,
+.token.tag,
+.token.boolean,
+.token.number,
+.token.constant,
+.token.symbol,
+.token.deleted {
+  @apply text-accent-blue-400;
+}
+
+.token.selector,
+.token.attr-name,
+.token.string,
+.token.char,
+.token.builtin,
+.token.inserted {
+  @apply text-accent-green-400;
+}
+
+.token.operator,
+.token.entity,
+.token.url,
+.language-css .token.string,
+.style .token.string {
+  @apply text-accent-blue-300;
+}
+
+.token.atrule,
+.token.attr-value,
+.token.keyword {
+  @apply text-accent-green-500;
+}
+
+.token.function,
+.token.class-name {
+  @apply text-accent-blue-400;
+}
+
+.token.regex,
+.token.important,
+.token.variable {
+  @apply text-yellow-400;
+}
+
+.token.important,
+.token.bold {
+  font-weight: bold;
+}
+
+.token.italic {
+  font-style: italic;
+}

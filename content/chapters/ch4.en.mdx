@@ -1,0 +1,788 @@
+---
+title: "AI-Enhanced Path Planning and Navigation"
+subtitle: "Intelligent algorithms for robot navigation and obstacle avoidance"
+---
+
+# AI-Enhanced Path Planning and Navigation
+
+Path planning is a fundamental problem in robotics that involves finding a collision-free path from a start position to a goal position in an environment with obstacles. Modern approaches incorporate artificial intelligence to create adaptive, learning systems that can handle dynamic environments and improve performance over time.
+
+## Introduction to AI in Path Planning
+
+Traditional path planning algorithms like A*, Dijkstra's, and RRT are deterministic and static. AI-enhanced path planning integrates machine learning, neural networks, and reinforcement learning to create systems that can:
+
+- Learn from experience in similar environments
+- Adapt to dynamic obstacles and changing conditions
+- Optimize for multiple objectives simultaneously
+- Generalize across different scenarios
+
+### Traditional vs. AI-Based Path Planning
+
+```python
+import numpy as np
+from sklearn.ensemble import RandomForestRegressor
+
+class PathPlanningComparison:
+    def __init__(self):
+        self.traditional_path = []
+        self.ml_path_optimizer = RandomForestRegressor(n_estimators=50)
+        self.is_trained = False
+
+    def traditional_approach(self, start, goal, obstacles):
+        """Traditional path planning approach"""
+        # Simplified implementation - typically would use A* or RRT
+        path = [start]
+        current = np.array(start)
+        goal = np.array(goal)
+
+        while np.linalg.norm(current - goal) > 0.5:
+            direction = goal - current
+            step = direction / np.linalg.norm(direction) * 0.1
+            current = current + step
+            path.append(current.copy())
+
+        return path
+
+    def ai_enhanced_approach(self, start, goal, obstacles):
+        """AI-enhanced path planning approach"""
+        # Base path from traditional algorithm
+        base_path = self.traditional_approach(start, goal, obstacles)
+
+        # If trained, apply learned optimizations
+        if self.is_trained:
+            optimized_path = self._apply_ml_optimization(base_path, obstacles)
+            return optimized_path
+        else:
+            return base_path
+
+# Example usage
+path_planner = PathPlanningComparison()
+# start_pos = [0.0, 0.0]
+# goal_pos = [5.0, 5.0]
+# obstacles = [[2.0, 2.0, 0.5], [3.0, 4.0, 0.5]]  # [x, y, radius]
+#
+# traditional_path = path_planner.traditional_approach(start_pos, goal_pos, obstacles)
+# ai_path = path_planner.ai_enhanced_approach(start_pos, goal_pos, obstacles)
+```
+
+## Configuration Space with AI Integration
+
+The configuration space (C-space) represents all possible configurations of the robot, enhanced with AI techniques to handle uncertainty and dynamic environments.
+
+### AI-Enhanced Obstacle Representation
+
+```python
+import numpy as np
+from sklearn.cluster import DBSCAN
+import matplotlib.pyplot as plt
+
+class AIEnhancedConfigurationSpace:
+    def __init__(self):
+        self.obstacle_map = {}
+        self.uncertainty_model = {}
+        self.dynamic_objects = []
+
+    def update_with_sensor_data(self, sensor_readings):
+        """Update configuration space based on sensor readings using AI"""
+        # Cluster sensor readings to identify persistent obstacles
+        if len(sensor_readings) > 3:
+            clustering = DBSCAN(eps=0.5, min_samples=2)
+            clusters = clustering.fit_predict(sensor_readings)
+
+            for cluster_id in set(clusters):
+                if cluster_id != -1:  # Not noise
+                    cluster_points = [sensor_readings[i] for i, c in enumerate(clusters) if c == cluster_id]
+                    centroid = np.mean(cluster_points, axis=0)
+
+                    # Store obstacle with confidence based on cluster size
+                    self.obstacle_map[tuple(centroid)] = {
+                        'confidence': len(cluster_points) / len(sensor_readings),
+                        'position': centroid,
+                        'history': cluster_points
+                    }
+
+    def predict_dynamic_obstacles(self):
+        """Predict movement of dynamic obstacles using AI"""
+        for obj in self.dynamic_objects:
+            # Simple predictive model - in practice, use RNNs or other sequence models
+            if len(obj['history']) > 1:
+                # Calculate average velocity
+                recent_positions = obj['history'][-3:]  # Last 3 positions
+                if len(recent_positions) == 3:
+                    v1 = recent_positions[1] - recent_positions[0]
+                    v2 = recent_positions[2] - recent_positions[1]
+                    avg_velocity = (v1 + v2) / 2
+                    predicted_next_pos = recent_positions[-1] + avg_velocity
+                    obj['predicted_next_pos'] = predicted_next_pos
+
+# Example usage
+config_space = AIEnhancedConfigurationSpace()
+# sensor_data = [[1.0, 1.1], [1.1, 1.0], [1.05, 1.05], [3.0, 3.1], [3.1, 3.0]]
+# config_space.update_with_sensor_data(sensor_data)
+```
+
+## AI-Enhanced Sampling-Based Methods
+
+Modern sampling-based methods enhance traditional approaches with machine learning to improve efficiency and adaptability.
+
+### Learning-Based RRT (L-RRT)
+
+```python
+import numpy as np
+import random
+from sklearn.ensemble import GradientBoostingRegressor
+
+class LearningBasedRRT:
+    def __init__(self, start, goal, obstacle_list, rand_area, expand_dist=1.0):
+        self.start = Node(start[0], start[1])
+        self.goal = Node(goal[0], goal[1])
+        self.obstacle_list = obstacle_list
+        self.min_rand = rand_area[0]
+        self.max_rand = rand_area[1]
+        self.expand_dist = expand_dist
+        self.node_list = [self.start]
+
+        # AI components
+        self.learning_model = GradientBoostingRegressor(n_estimators=50)
+        self.is_model_trained = False
+        self.experience_buffer = []  # Store successful paths for learning
+
+        # Bias parameters for learned guidance
+        self.goal_bias = 0.2
+        self.learning_bias = 0.1
+
+    def planning(self, max_iter=1000):
+        for i in range(max_iter):
+            # Adaptive sampling based on learned model
+            if not self.is_model_trained:
+                # Use traditional RRT sampling initially
+                if random.random() < self.goal_bias:
+                    rnd = [self.goal.x, self.goal.y]
+                else:
+                    rnd = [np.random.uniform(self.min_rand, self.max_rand),
+                           np.random.uniform(self.min_rand, self.max_rand)]
+            else:
+                # Use AI-guided sampling
+                rnd = self._ai_guided_sampling()
+
+            # Find nearest node
+            nearest_ind = self.get_nearest_node_index(rnd)
+            nearest_node = self.node_list[nearest_ind]
+
+            # Generate new node
+            theta = np.arctan2(rnd[1] - nearest_node.y, rnd[0] - nearest_node.x)
+            new_node = Node(nearest_node.x + self.expand_dist * np.cos(theta),
+                           nearest_node.y + self.expand_dist * np.sin(theta))
+            new_node.parent = nearest_node
+
+            if not self.check_collision(new_node):
+                continue
+
+            self.node_list.append(new_node)
+
+            # Check if goal is reached
+            dist_to_goal = self.calc_dist_to_goal(new_node.x, new_node.y)
+            if dist_to_goal <= self.expand_dist:
+                # Store experience for learning
+                self._store_experience()
+                return self.generate_final_course(len(self.node_list) - 1)
+
+        return None  # Cannot find path
+
+    def _ai_guided_sampling(self):
+        """Use learned model to guide sampling toward promising areas"""
+        if len(self.node_list) < 3:
+            return [np.random.uniform(self.min_rand, self.max_rand),
+                    np.random.uniform(self.min_rand, self.max_rand)]
+
+        # Get features for current state
+        features = self._extract_sampling_features()
+
+        try:
+            # Get AI recommendation (simplified)
+            # In practice, this could use neural networks to map current tree state to promising sample locations
+            recommended_pos = self._get_recommended_sample(features)
+        except:
+            # Fallback to random sampling
+            recommended_pos = [np.random.uniform(self.min_rand, self.max_rand),
+                               np.random.uniform(self.min_rand, self.max_rand)]
+
+        # Blend with goal bias
+        if random.random() < 0.3:  # 30% chance for goal-directed sampling
+            return [self.goal.x, self.goal.y]
+        else:
+            return recommended_pos
+
+    def _extract_sampling_features(self):
+        """Extract features for AI-guided sampling"""
+        # Features could include: distance to goal, obstacle density, tree expansion direction, etc.
+        if len(self.node_list) > 0:
+            latest_node = self.node_list[-1]
+            dist_to_goal = np.sqrt((latest_node.x - self.goal.x)**2 + (latest_node.y - self.goal.y)**2)
+            return [latest_node.x, latest_node.y, dist_to_goal, len(self.node_list)]
+        else:
+            return [self.start.x, self.start.y, 0.0, 0]
+
+    def _get_recommended_sample(self, features):
+        """Get recommended sampling position from AI model"""
+        # Simplified implementation - in practice, use trained model
+        return [features[0] + random.uniform(-1, 1), features[1] + random.uniform(-1, 1)]
+
+    def _store_experience(self):
+        """Store successful path for future learning"""
+        if len(self.node_list) > 1:
+            path_coordinates = [(node.x, node.y) for node in self.node_list]
+            self.experience_buffer.append(path_coordinates)
+
+            # Train model if we have enough experience
+            if len(self.experience_buffer) >= 5 and not self.is_model_trained:
+                self._train_model()
+
+    def _train_model(self):
+        """Train the AI model on successful paths"""
+        # This is a simplified example - in practice, you'd train on features and outcomes
+        self.is_model_trained = True
+        print("AI model trained on", len(self.experience_buffer), "successful paths")
+
+class Node:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+        self.parent = None
+
+def get_nearest_node_index(self, rnd):
+    dlist = [(node.x - rnd[0])**2 + (node.y - rnd[1])**2 for node in self.node_list]
+    minind = dlist.index(min(dlist))
+    return minind
+
+def check_collision(self, node):
+    if node is None:
+        return False
+
+    for (ox, oy, size) in self.obstacle_list:
+        dx_list = [ox - x for x in [node.x]]
+        dy_list = [oy - y for y in [node.y]]
+        d_list = [dx * dx + dy * dy for (dx, dy) in zip(dx_list, dy_list)]
+
+        if min(d_list) <= size**2:
+            return False  # Collision
+
+    return True  # Safe
+
+def calc_dist_to_goal(self, x, y):
+    return np.sqrt((x - self.goal.x)**2 + (y - self.goal.y)**2)
+
+def generate_final_course(self, goal_ind):
+    path = [[self.goal.x, self.goal.y]]
+    node = self.node_list[goal_ind]
+    while node.parent is not None:
+        path.append([node.x, node.y])
+        node = node.parent
+    path.append([node.x, node.y])
+    return path[::-1]
+```
+
+## Reinforcement Learning for Navigation
+
+Reinforcement learning enables robots to learn navigation policies through interaction with the environment:
+
+### Q-Learning for Grid Navigation
+
+```python
+import numpy as np
+import random
+
+class QLearningNavigator:
+    def __init__(self, grid_size, learning_rate=0.1, discount_factor=0.95,
+                 exploration_rate=1.0, exploration_decay=0.995, min_exploration=0.01):
+        self.grid_size = grid_size
+        self.lr = learning_rate
+        self.gamma = discount_factor
+        self.epsilon = exploration_rate
+        self.epsilon_decay = exploration_decay
+        self.min_epsilon = min_exploration
+
+        # Actions: 0=up, 1=right, 2=down, 3=left
+        self.actions = 4
+        self.q_table = np.zeros((grid_size, grid_size, self.actions))
+
+        # Navigation parameters
+        self.current_pos = [0, 0]
+        self.goal_pos = [grid_size-1, grid_size-1]
+        self.obstacle_positions = []
+
+    def get_next_action(self, state):
+        """Choose action using epsilon-greedy policy"""
+        if random.uniform(0, 1) < self.epsilon:
+            return random.randint(0, self.actions - 1)  # Explore
+        else:
+            return np.argmax(self.q_table[state[0], state[1], :])  # Exploit
+
+    def get_next_position(self, state, action):
+        """Get next position based on action"""
+        next_pos = state.copy()
+
+        if action == 0:  # Up
+            next_pos[0] = max(0, state[0] - 1)
+        elif action == 1:  # Right
+            next_pos[1] = min(self.grid_size - 1, state[1] + 1)
+        elif action == 2:  # Down
+            next_pos[0] = min(self.grid_size - 1, state[0] + 1)
+        elif action == 3:  # Left
+            next_pos[1] = max(0, state[1] - 1)
+
+        return next_pos
+
+    def get_reward(self, next_pos):
+        """Calculate reward for the action"""
+        if next_pos == self.goal_pos:
+            return 100  # High reward for reaching goal
+        elif next_pos in self.obstacle_positions:
+            return -10  # Penalty for hitting obstacle
+        else:
+            # Reward based on distance to goal (closer is better)
+            dist_to_goal = abs(next_pos[0] - self.goal_pos[0]) + abs(next_pos[1] - self.goal_pos[1])
+            return -dist_to_goal * 0.1  # Small penalty for distance
+
+    def update_q_value(self, state, action, reward, next_state):
+        """Update Q-value using Bellman equation"""
+        best_next_action = np.argmax(self.q_table[next_state[0], next_state[1], :])
+        td_target = reward + self.gamma * self.q_table[next_state[0], next_state[1], best_next_action]
+        td_error = td_target - self.q_table[state[0], state[1], action]
+        self.q_table[state[0], state[1], action] += self.lr * td_error
+
+    def learn_navigation(self, episodes=1000):
+        """Train the navigation policy"""
+        for episode in range(episodes):
+            state = [0, 0]  # Start position
+
+            while state != self.goal_pos:
+                action = self.get_next_action(state)
+                next_state = self.get_next_position(state, action)
+
+                # Check if next position is an obstacle
+                if next_state in self.obstacle_positions:
+                    reward = -10
+                else:
+                    reward = self.get_reward(next_state)
+
+                self.update_q_value(state, action, reward, next_state)
+                state = next_state
+
+                # Break if too many steps (infinite loop prevention)
+                if episode > 50 and state == [0, 0]:
+                    break
+
+            # Decay exploration rate
+            self.epsilon = max(self.min_epsilon, self.epsilon * self.epsilon_decay)
+
+    def get_optimal_path(self, start_pos=None):
+        """Get optimal path using learned policy"""
+        if start_pos is None:
+            start_pos = [0, 0]
+
+        path = [start_pos]
+        current_pos = start_pos.copy()
+
+        while current_pos != self.goal_pos and len(path) < self.grid_size * 2:
+            action = np.argmax(self.q_table[current_pos[0], current_pos[1], :])
+            current_pos = self.get_next_position(current_pos, action)
+            path.append(current_pos.copy())
+
+            # Prevent infinite loops
+            if len(path) > 2 and path[-1] == path[-2]:
+                break
+
+        return path
+
+# Example usage
+nav_agent = QLearningNavigator(grid_size=10)
+nav_agent.obstacle_positions = [[3, 3], [3, 4], [4, 3]]  # Add some obstacles
+nav_agent.learn_navigation(episodes=500)
+optimal_path = nav_agent.get_optimal_path()
+print(f"Optimal path: {optimal_path}")
+```
+
+## Neural Networks for Path Planning
+
+Deep learning approaches can learn complex navigation policies directly from sensor data:
+
+### Deep Q-Network for Navigation
+
+```python
+import torch
+import torch.nn as nn
+import torch.optim as optim
+import numpy as np
+import random
+from collections import deque
+
+class NavigationDQN(nn.Module):
+    def __init__(self, input_size, hidden_size, output_size):
+        super(NavigationDQN, self).__init__()
+        self.fc1 = nn.Linear(input_size, hidden_size)
+        self.fc2 = nn.Linear(hidden_size, hidden_size)
+        self.fc3 = nn.Linear(hidden_size, hidden_size)
+        self.fc4 = nn.Linear(hidden_size, output_size)
+        self.relu = nn.ReLU()
+
+    def forward(self, x):
+        x = self.relu(self.fc1(x))
+        x = self.relu(self.fc2(x))
+        x = self.relu(self.fc3(x))
+        return self.fc4(x)
+
+class DeepNavigationAgent:
+    def __init__(self, state_size, action_size, lr=0.001):
+        self.state_size = state_size
+        self.action_size = action_size
+        self.memory = deque(maxlen=10000)
+        self.epsilon = 1.0  # Exploration rate
+        self.epsilon_min = 0.01
+        self.epsilon_decay = 0.995
+        self.learning_rate = lr
+
+        # Neural networks
+        self.q_network = NavigationDQN(state_size, 64, action_size)
+        self.target_network = NavigationDQN(state_size, 64, action_size)
+        self.optimizer = optim.Adam(self.q_network.parameters(), lr=lr)
+
+        # Update target network
+        self.update_target_network()
+
+    def update_target_network(self):
+        """Copy weights from main network to target network"""
+        self.target_network.load_state_dict(self.q_network.state_dict())
+
+    def remember(self, state, action, reward, next_state, done):
+        """Store experience in replay memory"""
+        self.memory.append((state, action, reward, next_state, done))
+
+    def act(self, state):
+        """Choose action using epsilon-greedy policy"""
+        if np.random.random() <= self.epsilon:
+            return random.randrange(self.action_size)
+
+        state_tensor = torch.FloatTensor(state).unsqueeze(0)
+        q_values = self.q_network(state_tensor)
+        return np.argmax(q_values.cpu().data.numpy())
+
+    def replay(self, batch_size=32):
+        """Train the network on a batch of experiences"""
+        if len(self.memory) < batch_size:
+            return
+
+        batch = random.sample(self.memory, batch_size)
+        states = torch.FloatTensor([e[0] for e in batch])
+        actions = torch.LongTensor([e[1] for e in batch])
+        rewards = torch.FloatTensor([e[2] for e in batch])
+        next_states = torch.FloatTensor([e[3] for e in batch])
+        dones = torch.BoolTensor([e[4] for e in batch])
+
+        current_q_values = self.q_network(states).gather(1, actions.unsqueeze(1))
+        next_q_values = self.target_network(next_states).max(1)[0].detach()
+        target_q_values = rewards + (0.95 * next_q_values * ~dones)
+
+        loss = nn.MSELoss()(current_q_values.squeeze(), target_q_values)
+
+        self.optimizer.zero_grad()
+        loss.backward()
+        self.optimizer.step()
+
+        if self.epsilon > self.epsilon_min:
+            self.epsilon *= self.epsilon_decay
+
+# Example usage for robot navigation
+def simulate_robot_navigation():
+    # State: [robot_x, robot_y, goal_x, goal_y, obstacle_x, obstacle_y, sensor_readings...]
+    state_size = 10  # Example: (x, y) * 5 positions (robot, goal, 3 obstacles)
+    action_size = 4  # Up, right, down, left
+
+    agent = DeepNavigationAgent(state_size, action_size)
+
+    # Training loop (simplified)
+    for episode in range(1000):
+        state = np.random.random(state_size) * 10  # Random initial state
+        total_reward = 0
+
+        for step in range(50):  # Max 50 steps per episode
+            action = agent.act(state)
+
+            # Simulate environment step
+            next_state = state + (np.random.random(state_size) - 0.5) * 0.1  # Small random change
+            reward = -np.linalg.norm(next_state[:2] - next_state[2:4])  # Distance to goal
+            done = np.linalg.norm(next_state[:2] - next_state[2:4]) < 0.5  # Reached goal
+
+            agent.remember(state, action, reward, next_state, done)
+            state = next_state
+            total_reward += reward
+
+            if done:
+                break
+
+        # Train the agent
+        if len(agent.memory) > 32:
+            agent.replay()
+
+        # Update target network periodically
+        if episode % 100 == 0:
+            agent.update_target_network()
+
+        if episode % 200 == 0:
+            print(f"Episode {episode}, Total Reward: {total_reward:.2f}, Epsilon: {agent.epsilon:.2f}")
+
+# Run simulation
+# simulate_robot_navigation()
+```
+
+## AI-Based Global and Local Navigation
+
+Modern navigation systems combine global path planning with AI-enhanced local obstacle avoidance:
+
+```python
+import numpy as np
+from math import atan2, sqrt
+
+class AINavigatedRobot:
+    def __init__(self):
+        self.position = np.array([0.0, 0.0])
+        self.goal = np.array([5.0, 5.0])
+        self.velocity = np.array([0.0, 0.0])
+        self.max_speed = 1.0
+        self.safety_distance = 0.5
+
+        # AI components
+        self.obstacle_avoidance_model = self._init_obstacle_model()
+        self.path_following_model = self._init_path_model()
+
+    def _init_obstacle_model(self):
+        """Initialize obstacle avoidance model"""
+        # In practice, this would be a trained neural network
+        return {"weights": np.random.random(8)}  # 8 sensor inputs
+
+    def _init_path_model(self):
+        """Initialize path following model"""
+        return {"kp": 1.0, "ki": 0.1, "kd": 0.05}  # PID controller
+
+    def get_sensor_readings(self):
+        """Simulate sensor readings (8 directions)"""
+        # In a real robot, these would come from actual sensors
+        angles = np.linspace(0, 2*np.pi, 8, endpoint=False)
+        readings = []
+
+        for angle in angles:
+            # Simulate distance to nearest obstacle in each direction
+            distance = 2.0 + np.random.random() * 0.5  # Base distance ~2.0m
+            readings.append(distance)
+
+        return np.array(readings)
+
+    def ai_local_planner(self, sensor_readings):
+        """AI-based local obstacle avoidance"""
+        # Simple learned behavior: avoid obstacles in front, move toward goal
+        front_reading = sensor_readings[0]  # Front sensor
+        left_reading = sensor_readings[6]   # Left sensor
+        right_reading = sensor_readings[2]  # Right sensor
+
+        goal_direction = self.goal - self.position
+        goal_angle = atan2(goal_direction[1], goal_direction[0])
+
+        # AI decision making
+        desired_velocity = np.array([0.0, 0.0])
+
+        if front_reading < self.safety_distance:
+            # Obstacle ahead - turn away
+            if left_reading > right_reading:
+                # More space on left
+                desired_velocity[0] = -0.3 * self.max_speed
+                desired_velocity[1] = 0.5 * self.max_speed
+            else:
+                # More space on right
+                desired_velocity[0] = 0.3 * self.max_speed
+                desired_velocity[1] = 0.5 * self.max_speed
+        else:
+            # Move toward goal with obstacle awareness
+            goal_direction_normalized = goal_direction / max(np.linalg.norm(goal_direction), 0.1)
+            desired_velocity = goal_direction_normalized * self.max_speed
+
+            # Adjust for nearby obstacles
+            if left_reading < 0.8:
+                desired_velocity[0] -= 0.2 * self.max_speed  # Move right
+            if right_reading < 0.8:
+                desired_velocity[0] += 0.2 * self.max_speed  # Move left
+
+        return desired_velocity
+
+    def update_position(self):
+        """Update robot position based on AI planning"""
+        # Get sensor readings
+        sensor_data = self.get_sensor_readings()
+
+        # Get desired velocity from AI planner
+        desired_velocity = self.ai_local_planner(sensor_data)
+
+        # Apply velocity with some smoothing
+        alpha = 0.1  # Smoothing factor
+        self.velocity = alpha * desired_velocity + (1 - alpha) * self.velocity
+
+        # Limit speed
+        speed = np.linalg.norm(self.velocity)
+        if speed > self.max_speed:
+            self.velocity = self.velocity * self.max_speed / speed
+
+        # Update position
+        self.position += self.velocity * 0.1  # 0.1s time step
+
+        return self.position.copy()
+
+    def is_at_goal(self):
+        """Check if robot has reached goal"""
+        return np.linalg.norm(self.position - self.goal) < 0.3
+
+# Example usage
+robot = AINavigatedRobot()
+robot.goal = np.array([3.0, 3.0])
+
+for step in range(100):
+    pos = robot.update_position()
+    print(f"Step {step}: Position {pos}, Distance to goal: {np.linalg.norm(pos - robot.goal):.2f}")
+
+    if robot.is_at_goal():
+        print(f"Goal reached at step {step}!")
+        break
+else:
+    print("Goal not reached within 100 steps")
+```
+
+## Integration with SLAM Systems
+
+AI-enhanced navigation integrates with Simultaneous Localization and Mapping:
+
+```python
+class AINavSLAMIntegration:
+    def __init__(self):
+        self.map = {}  # Grid-based map with occupancy probabilities
+        self.robot_pose = np.array([0.0, 0.0, 0.0])  # x, y, theta
+        self.global_plan = []
+        self.local_plan = []
+
+        # AI models
+        self.localization_model = self._init_localization_model()
+        self.mapping_model = self._init_mapping_model()
+        self.planning_model = self._init_planning_model()
+
+    def _init_localization_model(self):
+        """Initialize particle filter or other localization method"""
+        return {"particles": [np.random.random(3) for _ in range(100)]}
+
+    def _init_mapping_model(self):
+        """Initialize mapping with uncertainty handling"""
+        return {"confidence_threshold": 0.7}
+
+    def _init_planning_model(self):
+        """Initialize path planning model"""
+        return {"cost_map": np.ones((50, 50))}
+
+    def update_map_with_sensor_data(self, sensor_data):
+        """Update map using sensor data and AI techniques"""
+        # In practice, this would integrate sensor data with probabilistic mapping
+        for sensor_reading in sensor_data:
+            # Update occupancy grid with AI-based uncertainty handling
+            grid_x, grid_y = int(sensor_reading[0]), int(sensor_reading[1])
+            if 0 <= grid_x < 50 and 0 <= grid_y < 50:
+                # Update occupancy probability with AI-based methods
+                self.map[(grid_x, grid_y)] = sensor_reading[2]  # distance/occupancy info
+
+    def ai_path_planning(self, start, goal):
+        """AI-based path planning considering map uncertainty"""
+        # Use AI to find path that minimizes risk, not just distance
+        # This could involve learning from previous successful/navigations
+        # For now, simplified implementation
+        path = [start]
+        current = np.array(start)
+        goal = np.array(goal)
+
+        while np.linalg.norm(current - goal) > 0.5:
+            # AI-guided direction towards goal with obstacle avoidance
+            direction = goal - current
+
+            # Add some intelligence to avoid uncertain areas
+            # In practice, this would use learned risk assessment
+            if self._is_high_risk_area(current):
+                # Find alternative route around risky area
+                direction = self._find_safe_direction(current, direction)
+
+            step = direction / np.linalg.norm(direction) * 0.3
+            current = current + step
+            path.append(current.copy())
+
+        return path
+
+    def _is_high_risk_area(self, pos):
+        """AI-based risk assessment for navigation areas"""
+        # In practice, this would use learned models on map uncertainty
+        x, y = int(pos[0]), int(pos[1])
+        return self.map.get((x, y), 0.5) > 0.8  # High occupancy probability
+
+    def _find_safe_direction(self, current_pos, preferred_direction):
+        """AI-guided method to find safe alternative direction"""
+        # Try different angles to find safe path
+        for angle_offset in [0, np.pi/4, -np.pi/4, np.pi/2, -np.pi/2]:
+            rotated_dir = np.array([
+                preferred_direction[0] * np.cos(angle_offset) - preferred_direction[1] * np.sin(angle_offset),
+                preferred_direction[0] * np.sin(angle_offset) + preferred_direction[1] * np.cos(angle_offset)
+            ])
+
+            test_pos = current_pos + rotated_dir * 0.5
+            if not self._is_high_risk_area(test_pos):
+                return rotated_dir
+
+        # If all directions risky, return original direction (fallback)
+        return preferred_direction
+
+# Example usage
+nav_slam = AINavSLAMIntegration()
+start_pos = [0.0, 0.0]
+goal_pos = [5.0, 5.0]
+path = nav_slam.ai_path_planning(start_pos, goal_pos)
+print(f"AI-planned path: {path}")
+```
+
+## Summary
+
+AI-enhanced path planning and navigation has transformed robotic autonomy by enabling:
+
+- **Learning-based algorithms** that improve with experience
+- **Reinforcement learning** for adaptive navigation policies
+- **Neural networks** for direct sensor-to-action mapping
+- **Uncertainty handling** in dynamic environments
+- **Risk-aware planning** that considers multiple objectives
+- **Integration** with SLAM systems for complete autonomy
+
+The combination of traditional path planning with AI techniques enables robots to navigate more intelligently in complex, changing environments.
+
+:::knowledge-check
+### Knowledge Check
+
+What is a key advantage of AI-enhanced path planning over traditional methods?
+
+- (x) Ability to learn from experience and adapt to dynamic environments
+- ( ) Faster computation time
+- ( ) Deterministic results
+- ( ) Simpler implementation
+
+Which AI technique enables robots to learn navigation policies through environment interaction?
+
+- ( ) Supervised learning
+- ( ) Unsupervised learning
+- (x) Reinforcement learning
+- ( ) Classical control theory
+
+What does the epsilon parameter control in Q-learning?
+
+- ( ) Learning rate
+- ( ) Discount factor
+- (x) Exploration vs exploitation balance
+- ( ) Network complexity
+
+:::

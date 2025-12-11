@@ -1,0 +1,979 @@
+---
+title: "AI-Enhanced Robotic Manipulation"
+subtitle: "Intelligent control of robotic arms and grippers using machine learning and neural networks"
+---
+
+# AI-Enhanced Robotic Manipulation
+
+Robotic manipulation involves the intelligent control of robotic arms and grippers to interact with and manipulate objects in the environment. Modern approaches incorporate artificial intelligence to enable learning, adaptation, and intelligent decision-making in manipulation tasks. This chapter covers AI-enhanced fundamentals of robotic manipulation including kinematics, dynamics, learning-based control strategies, and intelligent grasp planning.
+
+## Introduction to AI in Manipulation
+
+Traditional robotic manipulation relies on precise mathematical models and predetermined control strategies. AI-enhanced manipulation incorporates machine learning, neural networks, and adaptive algorithms to:
+- Learn optimal grasping strategies from experience
+- Adapt to novel objects and changing environments
+- Predict grasp stability and success
+- Optimize manipulation sequences automatically
+- Generalize manipulation skills across different robot platforms
+
+### Traditional vs. AI-Based Manipulation
+
+```python
+import numpy as np
+from sklearn.ensemble import RandomForestClassifier
+
+class ManipulationComparison:
+    def __init__(self):
+        self.traditional_controller = None
+        self.ai_controller = RandomForestClassifier(n_estimators=50)
+        self.is_ai_trained = False
+        self.experience_buffer = []
+
+    def traditional_manipulation(self, object_properties):
+        """Traditional manipulation approach based on analytical models"""
+        # Analytical calculation for grasp point based on object dimensions
+        obj_width, obj_height, obj_weight = object_properties['width'], object_properties['height'], object_properties['weight']
+
+        # Calculate optimal grasp point (middle height, offset from center based on weight distribution)
+        grasp_x = object_properties['center_x']
+        grasp_y = object_properties['center_y']
+        grasp_z = object_properties['bottom'] + obj_height * 0.6  # 60% up from bottom
+        grasp_force = min(5.0, obj_weight * 9.81 * 2.0)  # 2x safety factor
+
+        return {
+            'grasp_point': [grasp_x, grasp_y, grasp_z],
+            'force': grasp_force,
+            'approach_angle': 0  # Default approach angle
+        }
+
+    def ai_enhanced_manipulation(self, object_properties):
+        """AI-enhanced manipulation using learned models"""
+        # Get base prediction from traditional method
+        base_prediction = self.traditional_manipulation(object_properties)
+
+        # Apply AI-based adjustments if trained
+        if self.is_ai_trained:
+            # Extract features for AI model
+            features = [
+                object_properties['width'],
+                object_properties['height'],
+                object_properties['weight'],
+                object_properties['friction_coefficient'],
+                object_properties['symmetry_score']
+            ]
+
+            # Apply learned adjustments
+            adjustment = self.ai_controller.predict([features])[0]
+            # In practice, this would be more complex with multiple outputs
+            adjusted_force = base_prediction['force'] * (1 + adjustment * 0.1)
+
+            return {
+                'grasp_point': base_prediction['grasp_point'],
+                'force': adjusted_force,
+                'approach_angle': base_prediction['approach_angle']
+            }
+
+        return base_prediction
+
+# Example usage
+manipulator = ManipulationComparison()
+obj_props = {
+    'width': 0.1, 'height': 0.05, 'weight': 0.1,
+    'center_x': 0.0, 'center_y': 0.0, 'bottom': 0.0,
+    'friction_coefficient': 0.3, 'symmetry_score': 0.8
+}
+
+traditional_result = manipulator.traditional_manipulation(obj_props)
+ai_result = manipulator.ai_enhanced_manipulation(obj_props)
+print(f"Traditional: {traditional_result}")
+print(f"AI-enhanced: {ai_result}")
+```
+
+## AI-Based Manipulator Types and Configurations
+
+Modern robotic manipulators leverage AI to optimize their configurations and adapt to tasks:
+
+### Learning-Based Manipulator Selection
+
+```python
+import numpy as np
+import tensorflow as tf
+from sklearn.preprocessing import StandardScaler
+
+class AIBasedManipulatorSelector:
+    def __init__(self):
+        self.model = self._build_model()
+        self.scaler = StandardScaler()
+        self.is_trained = False
+
+    def _build_model(self):
+        """Build neural network for manipulator selection"""
+        model = tf.keras.Sequential([
+            tf.keras.layers.Dense(128, activation='relu', input_shape=(6,)),  # Input: task features
+            tf.keras.layers.Dropout(0.3),
+            tf.keras.layers.Dense(64, activation='relu'),
+            tf.keras.layers.Dropout(0.2),
+            tf.keras.layers.Dense(32, activation='relu'),
+            tf.keras.layers.Dense(5, activation='softmax')  # 5 manipulator types
+        ])
+
+        model.compile(
+            optimizer='adam',
+            loss='sparse_categorical_crossentropy',
+            metrics=['accuracy']
+        )
+        return model
+
+    def recommend_manipulator(self, task_features):
+        """Recommend best manipulator type for the task"""
+        if not self.is_trained:
+            # Default recommendation if not trained
+            manipulator_types = [
+                "Cartesian", "SCARA", "Articulated", "Parallel", "Cable-driven"
+            ]
+            return manipulator_types[2]  # Default to articulated
+
+        # Preprocess features
+        features_scaled = self.scaler.transform([task_features])
+
+        # Predict probabilities
+        probabilities = self.model.predict(features_scaled)[0]
+        recommended_idx = np.argmax(probabilities)
+
+        manipulator_types = [
+            "Cartesian", "SCARA", "Articulated", "Parallel", "Cable-driven"
+        ]
+        return manipulator_types[recommended_idx]
+
+    def train_selector(self, training_data, labels):
+        """
+        Train the manipulator selector
+        training_data: [[reach_required, payload, precision, workspace_volume, ...], ...]
+        labels: [0=Cartesian, 1=SCARA, 2=Articulated, 3=Parallel, 4=Cable-driven]
+        """
+        # Scale features
+        features_scaled = self.scaler.fit_transform(training_data)
+
+        # Train the model
+        self.model.fit(
+            features_scaled, labels,
+            epochs=100,
+            validation_split=0.2,
+            verbose=0  # Suppress output during training
+        )
+        self.is_trained = True
+
+# Example usage
+selector = AIBasedManipulatorSelector()
+
+# Task features: [reach_required, payload, precision, workspace_volume, dexterity_score, environment_type]
+task1_features = [1.0, 0.5, 0.001, 2.0, 0.8, 0]  # High precision task
+recommended_manipulator = selector.recommend_manipulator(task1_features)
+print(f"Recommended manipulator for task: {recommended_manipulator}")
+```
+
+## AI-Enhanced Grasping and Manipulation
+
+Grasping with AI involves machine learning to predict stable grasps and optimize grip forces:
+
+### Deep Learning for Grasp Planning
+
+```python
+import torch
+import torch.nn as nn
+import torch.optim as optim
+import numpy as np
+import cv2
+
+class GraspDetectionNet(nn.Module):
+    def __init__(self):
+        super(GraspDetectionNet, self).__init__()
+        # CNN backbone for processing object images
+        self.conv_layers = nn.Sequential(
+            nn.Conv2d(3, 32, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2, 2),
+            nn.Conv2d(32, 64, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2, 2),
+            nn.Conv2d(64, 128, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.AdaptiveAvgPool2d((4, 4))
+        )
+
+        # Grasp prediction head
+        self.grasp_head = nn.Sequential(
+            nn.Linear(128 * 4 * 4, 512),
+            nn.ReLU(),
+            nn.Dropout(0.5),
+            nn.Linear(512, 256),
+            nn.ReLU(),
+            nn.Linear(256, 5)  # [x, y, angle, width, success_probability]
+        )
+
+    def forward(self, x):
+        x = self.conv_layers(x)
+        x = x.view(x.size(0), -1)  # Flatten
+        grasp_predictions = self.grasp_head(x)
+        return grasp_predictions
+
+class AIGraspPlanner:
+    def __init__(self):
+        self.net = GraspDetectionNet()
+        self.optimizer = optim.Adam(self.net.parameters(), lr=0.001)
+        self.criterion = nn.MSELoss()
+        self.is_trained = False
+
+    def detect_grasp_points(self, object_image):
+        """
+        Detect optimal grasp points using deep learning
+        object_image: PIL or numpy array [H, W, 3]
+        """
+        # Convert to tensor and normalize
+        if isinstance(object_image, np.ndarray):
+            # Convert HWC to CHW and normalize
+            img_tensor = torch.FloatTensor(object_image.transpose(2, 0, 1)).unsqueeze(0) / 255.0
+
+        # Get grasp predictions
+        with torch.no_grad():
+            grasp_output = self.net(img_tensor)
+
+        # Decode grasp parameters [x, y, angle, width, prob_success]
+        grasp_params = grasp_output[0].numpy()
+        x, y, angle, width, success_prob = grasp_params
+
+        return {
+            'grasp_point': (x, y),
+            'approach_angle': angle,
+            'grasp_width': width,
+            'success_probability': success_prob
+        }
+
+    def train_on_grasps(self, image_dataset, grasp_labels, epochs=20):
+        """
+        Train the grasp detection network
+        image_dataset: list of [image_tensor, grasp_label_tensor]
+        grasp_labels: [batch_size, 5] -> [x, y, angle, width, success_prob]
+        """
+        self.net.train()
+        for epoch in range(epochs):
+            total_loss = 0
+            for batch_images, batch_labels in image_dataset:
+                self.optimizer.zero_grad()
+                predictions = self.net(batch_images)
+                loss = self.criterion(predictions, batch_labels)
+                loss.backward()
+                self.optimizer.step()
+                total_loss += loss.item()
+
+            if epoch % 5 == 0:
+                print(f'Epoch {epoch}, Loss: {total_loss/len(image_dataset):.4f}')
+
+        self.is_trained = True
+
+# Example usage with mock data
+grasp_planner = AIGraspPlanner()
+
+# Mock image processing (would use real images in practice)
+mock_image = np.random.randint(0, 255, (224, 224, 3), dtype=np.uint8)
+grasp_info = grasp_planner.detect_grasp_points(mock_image)
+print(f"Detected grasp: {grasp_info}")
+```
+
+## Reinforcement Learning for Manipulation Skills
+
+Reinforcement learning enables robots to learn manipulation strategies through trial and error:
+
+### Q-Learning for Manipulation Sequences
+
+```python
+import numpy as np
+import random
+import pickle
+
+class RLManipulationLearner:
+    def __init__(self, state_size, action_size, learning_rate=0.1, discount_factor=0.95,
+                 exploration_rate=1.0, exploration_decay=0.995, min_exploration=0.01):
+        self.state_size = state_size
+        self.action_size = action_size
+        self.lr = learning_rate
+        self.gamma = discount_factor
+        self.epsilon = exploration_rate
+        self.epsilon_decay = exploration_decay
+        self.min_epsilon = min_exploration
+
+        # Q-table for discrete state-action space (for simplicity)
+        # In practice, use neural networks for continuous spaces
+        self.q_table = np.zeros((1000, action_size))  # Discretized state space
+
+        # Experience replay buffer
+        self.replay_buffer = []
+        self.buffer_size = 10000
+
+    def discretize_state(self, state):
+        """Convert continuous state to discrete index"""
+        # Simple discretization scheme
+        state_array = np.asarray(state)
+        if len(state_array) == 0:
+            return 0
+
+        # Normalize and discretize each dimension
+        discretized = []
+        for dim in state_array:
+            # Map to range [0, 9] for each dimension
+            discrete_val = int(min(9, max(0, (dim + 10) / 2)))  # Assume state in [-10, 10] range
+            discretized.append(discrete_val)
+
+        # Convert to single index (base-10 representation)
+        idx = 0
+        multiplier = 1
+        for i, val in enumerate(reversed(discretized)):
+            idx += val * multiplier
+            multiplier *= 10
+
+        return min(idx, 999)  # Cap at 1000 states
+
+    def choose_action(self, state):
+        """Choose action using epsilon-greedy policy"""
+        state_idx = self.discretize_state(state)
+
+        if random.random() < self.epsilon:
+            return random.randint(0, self.action_size - 1)  # Explore
+        else:
+            return np.argmax(self.q_table[state_idx, :])  # Exploit
+
+    def learn(self, state, action, reward, next_state, done):
+        """Learn from experience"""
+        state_idx = self.discretize_state(state)
+        next_state_idx = self.discretize_state(next_state)
+
+        # Q-learning update
+        if done:
+            target = reward
+        else:
+            target = reward + self.gamma * np.max(self.q_table[next_state_idx, :])
+
+        # Update Q-value
+        td_error = target - self.q_table[state_idx, action]
+        self.q_table[state_idx, action] += self.lr * td_error
+
+        # Decay exploration
+        self.epsilon = max(self.min_epsilon, self.epsilon * self.epsilon_decay)
+
+    def get_policy(self):
+        """Extract the learned policy"""
+        policy = np.zeros(self.state_size)  # Simplified representation
+        for s in range(min(1000, len(self.q_table))):
+            policy[s % self.state_size] = np.argmax(self.q_table[s, :])
+        return policy
+
+class ManipulationEnvironment:
+    def __init__(self):
+        self.object_position = np.array([0.5, 0.5, 0.1])
+        self.robot_position = np.array([0.0, 0.0, 0.5])
+        self.gripper_open = True
+        self.object_held = False
+        self.steps = 0
+        self.max_steps = 50
+
+    def reset(self):
+        """Reset environment to initial state"""
+        self.object_position = np.array([0.5, 0.5, 0.1])
+        self.robot_position = np.array([0.0, 0.0, 0.5])
+        self.gripper_open = True
+        self.object_held = False
+        self.steps = 0
+        return self.get_state()
+
+    def get_state(self):
+        """Get current state representation"""
+        # State: [robot_x, robot_y, robot_z, object_x, object_y, object_z, gripper_status, object_held]
+        state = np.concatenate([
+            self.robot_position,
+            self.object_position,
+            [float(self.gripper_open), float(self.object_held)]
+        ])
+        return state
+
+    def step(self, action):
+        """Execute action in environment"""
+        self.steps += 1
+
+        # Action space: 0=move_forward, 1=move_backward, 2=move_left, 3=move_right,
+        # 4=move_up, 5=move_down, 6=open_gripper, 7=close_gripper
+        action_effects = {
+            0: [0.05, 0, 0],      # move forward (positive y)
+            1: [-0.05, 0, 0],     # move backward (negative y)
+            2: [0, -0.05, 0],     # move left (negative x)
+            3: [0, 0.05, 0],      # move right (positive x)
+            4: [0, 0, 0.05],      # move up (positive z)
+            5: [0, 0, -0.05],     # move down (negative z)
+            6: None,              # open gripper
+            7: None               # close gripper
+        }
+
+        reward = -0.1  # Small time penalty
+
+        if action in [0, 1, 2, 3, 4, 5]:  # Movement actions
+            self.robot_position += action_effects[action]
+
+            # Boundary checks
+            self.robot_position = np.clip(self.robot_position, [0, 0, 0], [1, 1, 1])
+
+        elif action == 6:  # Open gripper
+            self.gripper_open = True
+        elif action == 7:  # Close gripper
+            # Check if object is in gripper range
+            dist_to_object = np.linalg.norm(self.robot_position - self.object_position)
+            if dist_to_object < 0.1 and not self.object_held:
+                self.object_held = True
+                reward += 10  # Bonus for picking up object
+            self.gripper_open = False
+
+        # Check if object is successfully moved to target (top of workspace)
+        if self.object_held and self.object_position[2] > 0.8:
+            reward += 50  # Major reward for task completion
+            done = True
+        elif self.steps >= self.max_steps:
+            done = True
+        else:
+            done = False
+
+        # If object is held, move it with robot
+        if self.object_held:
+            self.object_position = self.robot_position.copy()
+
+        return self.get_state(), reward, done, {}
+
+# Example usage
+learner = RLManipulationLearner(state_size=8, action_size=8)
+
+# Train the agent
+env = ManipulationEnvironment()
+episodes = 500
+
+for episode in range(episodes):
+    state = env.reset()
+    total_reward = 0
+
+    for step in range(env.max_steps):
+        action = learner.choose_action(state)
+        next_state, reward, done, info = env.step(action)
+
+        learner.learn(state, action, reward, next_state, done)
+        state = next_state
+        total_reward += reward
+
+        if done:
+            break
+
+    if episode % 100 == 0:
+        print(f"Episode {episode}, Total Reward: {total_reward:.2f}, Epsilon: {learner.epsilon:.3f}")
+
+print("Training completed!")
+policy = learner.get_policy()
+print(f"Learned policy extracted: {len(policy)} state-action mappings")
+```
+
+## AI-Based Control Strategies
+
+Modern robotic manipulation uses AI-driven control strategies that adapt in real-time:
+
+### Adaptive Impedance Control with Neural Networks
+
+```python
+import torch
+import torch.nn as nn
+import numpy as np
+
+class AdaptiveImpedanceController:
+    def __init__(self, input_dim=10, output_dim=6):
+        """
+        Adaptive controller that learns to adjust impedance parameters
+        input_dim: state features (position_error, velocity_error, force, object_properties...)
+        output_dim: [mass_x, mass_y, mass_z, damping_x, damping_y, damping_z] or similar
+        """
+        self.controller = self._build_controller_network(input_dim, output_dim)
+        self.base_mass = np.eye(3) * 1.0
+        self.base_damping = np.eye(3) * 5.0
+        self.base_stiffness = np.eye(3) * 100.0
+
+    def _build_controller_network(self, input_dim, output_dim):
+        """Build neural network for adaptive parameter prediction"""
+        network = nn.Sequential(
+            nn.Linear(input_dim, 64),
+            nn.ReLU(),
+            nn.Linear(64, 32),
+            nn.ReLU(),
+            nn.Linear(32, output_dim),
+            nn.Sigmoid()  # Normalize outputs to [0, 1]
+        )
+        return network
+
+    def compute_adaptive_impedance(self, state_features, pos_error, vel_error):
+        """Compute adaptive impedance forces based on current state"""
+        # Convert state features to tensor
+        state_tensor = torch.FloatTensor(state_features).unsqueeze(0)
+
+        # Get adaptive parameters from neural network
+        adaptive_params = self.controller(state_tensor).squeeze(0).detach().numpy()
+
+        # Scale adaptive parameters to meaningful ranges
+        # The network outputs in [0, 1], scale to useful ranges
+        mass_modulation = 0.5 + adaptive_params[:3] * 1.5  # Scale: 0.5 to 2.0
+        damping_modulation = 0.5 + adaptive_params[3:6] * 1.5  # Scale: 0.5 to 2.0
+
+        # Compute modulated impedance matrices
+        M_adapted = self.base_mass * np.diag(mass_modulation)
+        B_adapted = self.base_damping * np.diag(damping_modulation)
+
+        # Compute forces using adapted parameters
+        force_impedance = B_adapted @ vel_error + self.base_stiffness @ pos_error
+        force_adaptive = M_adapted @ (-pos_error * 10)  # Additional adaptive term
+
+        return force_impedance + force_adaptive
+
+    def train_controller(self, training_data, epochs=100):
+        """
+        Train the adaptive controller
+        training_data: list of (state_features, ideal_parameters) tuples
+        """
+        criterion = nn.MSELoss()
+        optimizer = torch.optim.Adam(self.controller.parameters(), lr=0.001)
+
+        for epoch in range(epochs):
+            total_loss = 0
+
+            for state_features, ideal_params in training_data:
+                optimizer.zero_grad()
+
+                state_tensor = torch.FloatTensor(state_features).unsqueeze(0)
+                ideal_tensor = torch.FloatTensor(ideal_params)
+
+                predicted_params = self.controller(state_tensor)
+                loss = criterion(predicted_params, ideal_tensor)
+
+                loss.backward()
+                optimizer.step()
+                total_loss += loss.item()
+
+            if epoch % 25 == 0:
+                print(f"Controller training - Epoch {epoch}, Loss: {total_loss/len(training_data):.6f}")
+
+class AIPositionForceController:
+    def __init__(self):
+        self.impedance_controller = AdaptiveImpedanceController()
+        self.force_threshold = 50.0  # Maximum allowed force
+        self.position_tolerance = 0.001  # Position tolerance
+
+    def control_step(self, target_pose, current_pose, current_velocity, external_force, object_properties):
+        """
+        Perform one control step with AI-enhanced adaptation
+        """
+        # Calculate errors
+        pos_error = target_pose[:3] - current_pose[:3]
+        vel_error = -current_velocity[:3]  # Negative because we want to oppose velocity
+
+        # Create state features for adaptive controller
+        state_features = np.concatenate([
+            pos_error,
+            vel_error,
+            external_force[:3],
+            [object_properties.get('mass', 1.0)],
+            [object_properties.get('compliance', 0.5)],
+            [object_properties.get('fragility', 0.1)]
+        ])
+
+        # Compute adaptive control force
+        control_force = self.impedance_controller.compute_adaptive_impedance(
+            state_features, pos_error, vel_error
+        )
+
+        # Safety clipping
+        force_magnitude = np.linalg.norm(control_force)
+        if force_magnitude > self.force_threshold:
+            control_force = control_force * (self.force_threshold / force_magnitude)
+
+        return control_force
+
+# Example usage
+ai_controller = AIPositionForceController()
+
+# Mock control step
+target_pose = np.array([0.5, 0.5, 0.2, 0, 0, 0])  # [x, y, z, rx, ry, rz]
+current_pose = np.array([0.4, 0.4, 0.1, 0, 0, 0])
+current_velocity = np.array([0.01, 0.01, 0.005, 0, 0, 0])
+external_force = np.array([2.0, 1.5, 0.5, 0, 0, 0])
+object_props = {'mass': 0.5, 'compliance': 0.3, 'fragility': 0.2}
+
+control_force = ai_controller.control_step(target_pose, current_pose, current_velocity, external_force, object_props)
+print(f"AI-generated control force: {control_force}")
+```
+
+## AI-Enhanced Grasp Planning and Execution
+
+Advanced grasp planning integrates multiple AI techniques for robust manipulation:
+
+### Multi-Modal Grasp Planning Network
+
+```python
+import numpy as np
+import cv2
+import torch
+import torch.nn as nn
+
+class MultimodalGraspNetwork(nn.Module):
+    def __init__(self):
+        super(MultimodalGraspNetwork, self).__init__()
+
+        # Vision branch
+        self.vision_branch = nn.Sequential(
+            nn.Conv2d(3, 32, kernel_size=5, stride=2),
+            nn.ReLU(),
+            nn.Conv2d(32, 64, kernel_size=5, stride=2),
+            nn.ReLU(),
+            nn.AdaptiveAvgPool2d((3, 3)),
+            nn.Flatten()
+        )
+
+        # Tactile branch (simplified)
+        self.tactile_branch = nn.Sequential(
+            nn.Linear(20, 32),  # Tactile sensor readings
+            nn.ReLU(),
+            nn.Linear(32, 64),
+            nn.ReLU()
+        )
+
+        # Proprioceptive branch
+        self.proprioceptive_branch = nn.Sequential(
+            nn.Linear(6, 32),  # Joint positions and velocities
+            nn.ReLU(),
+            nn.Linear(32, 64),
+            nn.ReLU()
+        )
+
+        # Fusion layer
+        self.fusion_layer = nn.Sequential(
+            nn.Linear(64 + 64 + 576, 256),  # Combined features
+            nn.ReLU(),
+            nn.Dropout(0.3),
+            nn.Linear(256, 128),
+            nn.ReLU(),
+            nn.Linear(128, 5)  # [x, y, angle, width, quality_score]
+        )
+
+    def forward(self, vision_input, tactile_input, proprioceptive_input):
+        vision_features = self.vision_branch(vision_input)
+        tactile_features = self.tactile_branch(tactile_input)
+        proprioceptive_features = self.proprioceptive_branch(proprioceptive_input)
+
+        # Concatenate all features
+        combined_features = torch.cat([
+            vision_features, tactile_features, proprioceptive_features
+        ], dim=1)
+
+        grasp_prediction = self.fusion_layer(combined_features)
+        return grasp_prediction
+
+class AIGraspExecutionManager:
+    def __init__(self):
+        self.grasp_network = MultimodalGraspNetwork()
+        self.execution_history = []
+        self.success_metrics = {'total_attempts': 0, 'success_count': 0}
+
+    def plan_grasp_multimodal(self, image_data, tactile_data, proprioceptive_data):
+        """Plan grasp using multimodal sensor fusion"""
+        # Convert inputs to tensors
+        vision_tensor = torch.FloatTensor(image_data).unsqueeze(0)  # Add batch dimension
+        tactile_tensor = torch.FloatTensor(tactile_data).unsqueeze(0)
+        proprio_tensor = torch.FloatTensor(proprioceptive_data).unsqueeze(0)
+
+        with torch.no_grad():
+            grasp_prediction = self.grasp_network(
+                vision_tensor, tactile_tensor, proprio_tensor
+            )
+
+        grasp_params = grasp_prediction.squeeze(0).numpy()
+        x, y, angle, width, quality = grasp_params
+
+        return {
+            'grasp_point': (x, y),
+            'approach_angle': angle,
+            'grasp_width': width,
+            'quality_score': quality,
+            'grasp_strategy': 'power' if quality > 0.7 else 'precision'
+        }
+
+    def execute_grasp(self, grasp_plan, object_properties):
+        """Execute the planned grasp and record outcome"""
+        self.success_metrics['total_attempts'] += 1
+
+        # Simulate grasp execution with some success probability
+        grasp_success = np.random.random() < grasp_plan['quality_score']
+
+        if grasp_success:
+            self.success_metrics['success_count'] += 1
+            result = 'success'
+        else:
+            result = 'failure'
+
+        # Log execution for learning
+        execution_record = {
+            'grasp_plan': grasp_plan,
+            'object_properties': object_properties,
+            'result': result,
+            'timestamp': len(self.execution_history)
+        }
+        self.execution_history.append(execution_record)
+
+        return result
+
+    def get_performance_metrics(self):
+        """Return performance metrics"""
+        if self.success_metrics['total_attempts'] == 0:
+            success_rate = 0
+        else:
+            success_rate = self.success_metrics['success_count'] / self.success_metrics['total_attempts']
+
+        return {
+            'success_rate': success_rate,
+            'total_attempts': self.success_metrics['total_attempts'],
+            'recent_performance': len([r for r in self.execution_history[-20:] if r['result'] == 'success'])
+        }
+
+# Example usage
+grasp_manager = AIGraspExecutionManager()
+
+# Mock sensor data
+mock_image = np.random.random((3, 128, 128)).astype(np.float32)  # CHW format
+mock_tactile = np.random.random(20).astype(np.float32)
+mock_proprio = np.random.random(6).astype(np.float32)
+
+# Plan grasp using multimodal data
+grasp_plan = grasp_manager.plan_grasp_multimodal(mock_image, mock_tactile, mock_proprio)
+print(f"Planned grasp: {grasp_plan}")
+
+# Execute grasp
+obj_props = {'shape': 'cylinder', 'material': 'plastic', 'weight': 0.1}
+result = grasp_manager.execute_grasp(grasp_plan, obj_props)
+print(f"Grasp execution result: {result}")
+
+# Get performance metrics
+metrics = grasp_manager.get_performance_metrics()
+print(f"Performance metrics: {metrics}")
+```
+
+## AI-Based Skill Transfer and Generalization
+
+AI enables manipulation skills to transfer across different robots and objects:
+
+### Transfer Learning for Manipulation Skills
+
+```python
+import numpy as np
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+class SkillTransferModule:
+    def __init__(self):
+        self.source_robot_model = None
+        self.target_robot_model = None
+        self.transfer_matrix = None
+        self.scaler = StandardScaler()
+        self.is_calibrated = False
+
+    def calibrate_transfer(self, source_robot_data, target_robot_data):
+        """
+        Calibrate transfer between source and target robot
+        source_robot_data: [batch_size, features] for source robot demonstrations
+        target_robot_data: [batch_size, features] for target robot capabilities
+        """
+        # Align feature distributions between robots
+        source_scaled = self.scaler.fit_transform(source_robot_data)
+        target_scaled = self.scaler.transform(target_robot_data)
+
+        # Compute transfer matrix (simplified PCA-based alignment)
+        # In practice, this would be more sophisticated
+        self.transfer_matrix = np.cov(target_scaled.T) @ np.linalg.pinv(np.cov(source_scaled.T))
+
+        self.is_calibrated = True
+        return self.transfer_matrix
+
+    def transfer_skill(self, source_skill_params):
+        """
+        Transfer skill parameters from source to target robot
+        """
+        if not self.is_calibrated:
+            raise ValueError("Transfer module not calibrated")
+
+        # Apply transfer transformation
+        source_array = np.atleast_2d(source_skill_params)
+        scaled_source = self.scaler.transform(source_array)
+        transferred = scaled_source @ self.transfer_matrix.T
+        result = self.scaler.inverse_transform(transferred)
+
+        return result[0]  # Return first (and typically only) element
+
+class UniversalManipulationSkill:
+    def __init__(self, robot_type="universal"):
+        self.skill_name = "generic_manipulation"
+        self.parameters = {
+            'approach_velocity': 0.1,
+            'grasp_force': 20.0,
+            'lift_height': 0.1,
+            'placement_accuracy': 0.005
+        }
+        self.transfer_module = SkillTransferModule()
+        self.skill_library = {}  # Store learned skills
+
+    def adapt_to_robot(self, robot_specifications):
+        """Adapt skill to specific robot capabilities"""
+        adapted_params = self.parameters.copy()
+
+        # Adjust parameters based on robot specifications
+        max_force = robot_specifications.get('max_gripper_force', 50.0)
+        adapted_params['grasp_force'] = min(adapted_params['grasp_force'], max_force * 0.8)
+
+        payload = robot_specifications.get('max_payload', 1.0)
+        if payload < 0.5:
+            adapted_params['approach_velocity'] = 0.05  # Slower for light payloads
+
+        workspace = robot_specifications.get('workspace', [1, 1, 1])
+        adapted_params['lift_height'] = min(adapted_params['lift_height'], workspace[2] * 0.5)
+
+        return adapted_params
+
+    def learn_from_demonstration(self, demonstration_data, robot_type="source"):
+        """Learn manipulation skill from human demonstration"""
+        # Process demonstration data to extract skill parameters
+        positions = demonstration_data['positions']
+        forces = demonstration_data['forces']
+        timestamps = demonstration_data['timestamps']
+
+        # Extract key features
+        avg_force = np.mean(forces)
+        duration = timestamps[-1] - timestamps[0]
+        path_efficiency = self._calculate_path_efficiency(positions)
+
+        learned_skill = {
+            'avg_force': avg_force,
+            'duration': duration,
+            'path_efficiency': path_efficiency,
+            'trajectory_features': self._extract_trajectory_features(positions)
+        }
+
+        # Store in skill library
+        skill_key = f"{self.skill_name}_{robot_type}"
+        self.skill_library[skill_key] = learned_skill
+
+        return learned_skill
+
+    def _calculate_path_efficiency(self, positions):
+        """Calculate how direct the demonstrated path was"""
+        if len(positions) < 2:
+            return 1.0
+
+        total_distance = sum(np.linalg.norm(positions[i] - positions[i-1])
+                            for i in range(1, len(positions)))
+        direct_distance = np.linalg.norm(positions[-1] - positions[0])
+
+        if direct_distance == 0:
+            return 1.0  # Same start/end point
+
+        efficiency = direct_distance / total_distance
+        return min(1.0, efficiency)  # Cap at 1.0
+
+    def _extract_trajectory_features(self, positions):
+        """Extract features from trajectory for skill representation"""
+        if len(positions) < 3:
+            return np.array([0, 0, 0])
+
+        # Calculate velocity and acceleration profiles
+        velocities = [positions[i] - positions[i-1] for i in range(1, len(positions))]
+        accelerations = [velocities[i] - velocities[i-1] for i in range(1, len(velocities))]
+
+        # Extract statistical features
+        vel_magnitude = [np.linalg.norm(v) for v in velocities]
+        acc_magnitude = [np.linalg.norm(a) for a in accelerations]
+
+        return np.array([
+            np.mean(vel_magnitude),
+            np.std(vel_magnitude),
+            np.mean(acc_magnitude)
+        ])
+
+# Example usage
+universal_skill = UniversalManipulationSkill()
+
+# Robot specifications
+source_robot = {
+    'max_gripper_force': 100.0,
+    'max_payload': 5.0,
+    'workspace': [2.0, 2.0, 2.0],
+    'robot_type': 'large_industrial'
+}
+
+target_robot = {
+    'max_gripper_force': 20.0,
+    'max_payload': 1.0,
+    'workspace': [1.0, 1.0, 1.0],
+    'robot_type': 'small_cob'
+}
+
+# Adapt skill to different robots
+adapted_params_source = universal_skill.adapt_to_robot(source_robot)
+adapted_params_target = universal_skill.adapt_to_robot(target_robot)
+
+print(f"Source robot adapted params: {adapted_params_source}")
+print(f"Target robot adapted params: {adapted_params_target}")
+
+# Simulate learning from demonstration
+demo_data = {
+    'positions': np.random.random((20, 3)) * 0.5,  # 20 position samples
+    'forces': np.random.random(20) * 10 + 5,       # Force readings
+    'timestamps': np.arange(20) * 0.1               # 100ms intervals
+}
+
+learned_skill = universal_skill.learn_from_demonstration(demo_data)
+print(f"Learned skill: {learned_skill}")
+```
+
+## Summary
+
+AI-enhanced robotic manipulation encompasses:
+
+- **Learning-based grasp planning** using deep neural networks
+- **Reinforcement learning** for manipulation skill acquisition
+- **Adaptive control systems** that adjust to changing conditions
+- **Multimodal sensor fusion** for robust grasping
+- **Transfer learning** between different robot platforms
+- **Real-time adaptation** based on environmental feedback
+
+These AI techniques enable robots to perform complex manipulation tasks with greater flexibility, adaptability, and success rates than traditional approaches.
+
+:::knowledge-check
+### Knowledge Check
+
+What is a key advantage of AI-enhanced manipulation over traditional methods?
+
+- (x) Ability to learn from experience and adapt to novel objects
+- ( ) Lower computational requirements
+- ( ) Simplified hardware requirements
+- ( ) Faster static computations
+
+Which AI technique is most effective for learning manipulation skills through trial and error?
+
+- ( ) Supervised learning
+- ( ) Unsupervised learning
+- (x) Reinforcement learning
+- ( ) Classical control theory
+
+What does the quality_score in AI grasp planning typically represent?
+
+- ( ) Computational complexity
+- ( ) Energy consumption
+- (x) Probability of grasp success
+- ( ) Execution time
+
+:::

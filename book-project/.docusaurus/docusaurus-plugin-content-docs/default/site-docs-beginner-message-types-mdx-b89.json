@@ -1,0 +1,28 @@
+{
+  "id": "beginner/message-types",
+  "title": "Message Types in ROS2",
+  "description": "Message types define the structure and format of data exchanged between ROS2 nodes. Understanding message types is crucial for effective communication in your robotic systems.",
+  "source": "@site/docs/beginner/message-types.mdx",
+  "sourceDirName": "beginner",
+  "slug": "/beginner/message-types",
+  "permalink": "/docs/beginner/message-types",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Sabhi-Irfan/robotics-book/docs/beginner/message-types.mdx",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 5,
+  "frontMatter": {
+    "sidebar_label": "Message Types",
+    "sidebar_position": 5
+  },
+  "sidebar": "tutorialSidebar",
+  "previous": {
+    "title": "Parameters",
+    "permalink": "/docs/beginner/parameters"
+  },
+  "next": {
+    "title": "Module 1: Introduction to Humanoid Robotics",
+    "permalink": "/docs/physical-ai/introduction"
+  }
+}

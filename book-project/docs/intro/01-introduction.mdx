@@ -1,0 +1,83 @@
+---
+sidebar_position: 1
+title: Introduction to Robotics with ROS2
+---
+
+# Introduction to Robotics with ROS2
+
+Welcome to the comprehensive guide on robotics using ROS2 (Robot Operating System 2) and Python. This book is designed to take you from beginner concepts to advanced robotics programming, simulation with Gazebo and Isaac Sim, and multilingual content for global accessibility.
+
+## What is ROS2?
+
+ROS2 (Robot Operating System 2) is the next generation of the popular ROS robotics framework. It provides libraries and tools to help software developers create robot applications. ROS2 is designed to be:
+
+- **Distributed**: Nodes can run on different machines
+- **Modular**: Components can be developed and tested independently
+- **Language Agnostic**: Support for multiple programming languages
+- **Production Ready**: Built with industry requirements in mind
+
+## Why Use This Book?
+
+This book provides a hands-on approach to learning robotics with:
+
+- **Complete Code Examples**: All examples are fully functional and tested
+- **Simulation Integration**: Learn with Gazebo and Isaac Sim environments
+- **Progressive Learning**: Content structured for beginner to advanced users
+- **Multilingual Support**: Concepts explained in multiple languages including Urdu
+
+## Chapter Structure
+
+Each chapter is designed to be accessible to different learning levels:
+
+- **Beginner**: Basic concepts and simple examples
+- **Intermediate**: More complex implementations and patterns
+- **Advanced**: Production-level techniques and optimizations
+
+## Getting Started
+
+To get the most out of this book, you'll need:
+
+1. A computer with Ubuntu 20.04+ or a compatible development environment
+2. ROS2 installed (Humble Hawksbill is recommended)
+3. Python 3.8 or higher
+4. Gazebo or Isaac Sim for simulation
+
+Let's begin this exciting journey into robotics programming!
+
+## Your First ROS2 Node
+
+Here's a simple example to get you started:
+
+```python
+import rclpy
+from rclpy.node import Node
+
+class HelloWorldNode(Node):
+    def __init__(self):
+        super().__init__('hello_world_node')
+        self.get_logger().info('Hello, Robotics World!')
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = HelloWorldNode()
+    rclpy.spin(node)
+    node.destroy_node()
+    rclpy.shutdown()
+
+if __name__ == '__main__':
+    main()
+```
+
+This simple node demonstrates the basic structure of a ROS2 node in Python. When run, it will print "Hello, Robotics World!" to the console.
+
+## Next Steps
+
+In the next chapters, we'll explore more advanced concepts including:
+
+- Publishers and subscribers
+- Services and actions
+- Parameter management
+- TF2 transforms
+- Navigation and manipulation
+- Simulation environments
+- Multilingual content delivery

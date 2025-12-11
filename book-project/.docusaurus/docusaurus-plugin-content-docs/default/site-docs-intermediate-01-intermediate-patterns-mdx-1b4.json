@@ -1,0 +1,28 @@
+{
+  "id": "intermediate/intermediate-patterns",
+  "title": "Intermediate ROS2 Patterns",
+  "description": "This chapter builds on the basic concepts and introduces more sophisticated patterns used in real-world robotics applications.",
+  "source": "@site/docs/intermediate/01-intermediate-patterns.mdx",
+  "sourceDirName": "intermediate",
+  "slug": "/intermediate/intermediate-patterns",
+  "permalink": "/docs/intermediate/intermediate-patterns",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Sabhi-Irfan/robotics-book/docs/intermediate/01-intermediate-patterns.mdx",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 1,
+  "frontMatter": {
+    "sidebar_position": 1,
+    "title": "Intermediate ROS2 Patterns"
+  },
+  "sidebar": "tutorialSidebar",
+  "previous": {
+    "title": "Module 3: Locomotion and Control",
+    "permalink": "/docs/physical-ai/locomotion"
+  },
+  "next": {
+    "title": "Understanding Robot Navigation",
+    "permalink": "/docs/tutorials/navigation-tutorial"
+  }
+}

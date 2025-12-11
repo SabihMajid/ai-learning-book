@@ -1,0 +1,38 @@
+.multilingualContainer {
+  margin: 20px 0;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.languageContent {
+  padding: 20px;
+  min-height: 200px;
+}
+
+.languageContent.english {
+  background-color: #f8f9fa;
+}
+
+.languageContent.urdu {
+  background-color: #fff8e1; /* Light yellow for Urdu */
+}
+
+.rightToLeft {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Special styling for code blocks in Urdu content */
+.languageContent.urdu :global(pre),
+.languageContent.urdu :global(code) {
+  direction: ltr;
+  text-align: left;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .languageContent {
+    padding: 15px;
+  }
+}

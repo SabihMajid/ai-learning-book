@@ -1,0 +1,24 @@
+{
+  "id": "intro/introduction",
+  "title": "Introduction to Robotics with ROS2",
+  "description": "Welcome to the comprehensive guide on robotics using ROS2 (Robot Operating System 2) and Python. This book is designed to take you from beginner concepts to advanced robotics programming, simulation with Gazebo and Isaac Sim, and multilingual content for global accessibility.",
+  "source": "@site/docs/intro/01-introduction.mdx",
+  "sourceDirName": "intro",
+  "slug": "/intro/introduction",
+  "permalink": "/docs/intro/introduction",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Sabhi-Irfan/robotics-book/docs/intro/01-introduction.mdx",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 1,
+  "frontMatter": {
+    "sidebar_position": 1,
+    "title": "Introduction to Robotics with ROS2"
+  },
+  "sidebar": "tutorialSidebar",
+  "next": {
+    "title": "Multilingual Robotics Concepts",
+    "permalink": "/docs/intro/multilingual-concepts"
+  }
+}

@@ -1,0 +1,219 @@
+---
+sidebar_position: 1
+title: Basic ROS2 Concepts
+---
+
+# Basic ROS2 Concepts
+
+This chapter covers fundamental ROS2 concepts that every robotics developer should understand. We'll explore nodes, topics, services, and other essential building blocks.
+
+## Nodes
+
+A **node** is an executable that uses ROS2 to communicate with other nodes. Nodes are the fundamental building blocks of a ROS2 program. Here's a simple node example:
+
+```python
+import rclpy
+from rclpy.node import Node
+
+class MyNode(Node):
+    def __init__(self):
+        super().__init__('my_node')
+        self.get_logger().info('MyNode has been started')
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = MyNode()
+    rclpy.spin(node)
+    node.destroy_node()
+    rclpy.shutdown()
+
+if __name__ == '__main__':
+    main()
+```
+
+## Topics and Messages
+
+**Topics** are named buses over which nodes exchange messages. The publisher-subscriber pattern allows nodes to send and receive data asynchronously.
+
+### Publisher Example
+
+```python
+import rclpy
+from rclpy.node import Node
+from std_msgs.msg import String
+
+class Talker(Node):
+    def __init__(self):
+        super().__init__('talker')
+        self.publisher = self.create_publisher(String, 'chatter', 10)
+        timer_period = 0.5  # seconds
+        self.timer = self.create_timer(timer_period, self.timer_callback)
+        self.i = 0
+
+    def timer_callback(self):
+        msg = String()
+        msg.data = f'Hello World: {self.i}'
+        self.publisher.publish(msg)
+        self.get_logger().info(f'Publishing: "{msg.data}"')
+        self.i += 1
+```
+
+### Subscriber Example
+
+```python
+import rclpy
+from rclpy.node import Node
+from std_msgs.msg import String
+
+class Listener(Node):
+    def __init__(self):
+        super().__init__('listener')
+        self.subscription = self.create_subscription(
+            String,
+            'chatter',
+            self.listener_callback,
+            10)
+        self.subscription  # prevent unused variable warning
+
+    def listener_callback(self, msg):
+        self.get_logger().info(f'I heard: "{msg.data}"')
+```
+
+## Services
+
+Services provide a request/response communication pattern. One node sends a request and another node responds.
+
+### Service Server Example
+
+```python
+import rclpy
+from rclpy.node import Node
+from example_interfaces.srv import AddTwoInts
+
+class ServiceNode(Node):
+    def __init__(self):
+        super().__init__('service_node')
+        self.srv = self.create_service(AddTwoInts, 'add_two_ints', self.add_callback)
+
+    def add_callback(self, request, response):
+        response.sum = request.a + request.b
+        self.get_logger().info(f'Returning {request.a} + {request.b} = {response.sum}')
+        return response
+```
+
+### Service Client Example
+
+```python
+import rclpy
+from rclpy.node import Node
+from example_interfaces.srv import AddTwoInts
+
+class ClientNode(Node):
+    def __init__(self):
+        super().__init__('client_node')
+        self.client = self.create_client(AddTwoInts, 'add_two_ints')
+        while not self.client.wait_for_service(timeout_sec=1.0):
+            self.get_logger().info('Service not available, waiting again...')
+        self.req = AddTwoInts.Request()
+
+    def send_request(self, a, b):
+        self.req.a = a
+        self.req.b = b
+        self.future = self.client.call_async(self.req)
+        return self.future
+```
+
+## Parameters
+
+Parameters are named values (like integers, floats, strings, etc.) that are accessible to nodes. They allow configuration without recompiling code.
+
+```python
+import rclpy
+from rclpy.node import Node
+
+class ParameterNode(Node):
+    def __init__(self):
+        super().__init__('parameter_node')
+        
+        # Declare a parameter with a default value
+        self.declare_parameter('my_param', 'default_value')
+        
+        # Get the parameter value
+        param_value = self.get_parameter('my_param').value
+        self.get_logger().info(f'Parameter value: {param_value}')
+```
+
+## Launch Files
+
+Launch files allow you to start multiple nodes at once with specific configurations.
+
+```xml
+<launch>
+  <node pkg="my_package" exec="talker" name="talker_node">
+    <param name="my_param" value="value_from_launch"/>
+  </node>
+  <node pkg="my_package" exec="listener" name="listener_node"/>
+</launch>
+```
+
+## Actions (Advanced Topic)
+
+Actions are used for long-running tasks that provide feedback and can be canceled.
+
+```python
+import rclpy
+from rclpy.action import ActionServer
+from rclpy.node import Node
+from example_interfaces.action import Fibonacci
+
+class FibonacciActionServer(Node):
+    def __init__(self):
+        super().__init__('fibonacci_action_server')
+        self._action_server = ActionServer(
+            self,
+            Fibonacci,
+            'fibonacci',
+            self.execute_callback)
+
+    def execute_callback(self, goal_handle):
+        self.get_logger().info('Executing goal...')
+        
+        feedback_msg = Fibonacci.Feedback()
+        feedback_msg.sequence = [0, 1]
+        
+        for i in range(1, goal_handle.request.order):
+            if goal_handle.is_cancel_requested:
+                goal_handle.canceled()
+                self.get_logger().info('Goal canceled')
+                return Fibonacci.Result()
+            
+            feedback_msg.sequence.append(
+                feedback_msg.sequence[i] + feedback_msg.sequence[i-1])
+            goal_handle.publish_feedback(feedback_msg)
+        
+        goal_handle.succeed()
+        result = Fibonacci.Result()
+        result.sequence = feedback_msg.sequence
+        return result
+```
+
+## Best Practices for Beginners
+
+1. **Always initialize and shutdown**: Use `rclpy.init()` and `rclpy.shutdown()`
+2. **Create nodes in main**: Create your node inside the main function
+3. **Use appropriate QoS profiles**: Match publisher/subscriber QoS profiles
+4. **Handle exceptions**: Always include proper error handling
+5. **Log important events**: Use `self.get_logger().info()` for important messages
+6. **Clean up resources**: Destroy nodes properly
+7. **Use meaningful names**: Choose descriptive names for nodes, topics, and services
+
+## Summary
+
+In this chapter, you learned:
+- The basic concepts of ROS2 architecture
+- How to create nodes, publishers, subscribers, and services
+- How to work with parameters and launch files
+- The basics of actions for advanced use cases
+- Best practices for ROS2 development
+
+In the next chapter, we'll look at more advanced concepts and practical examples.

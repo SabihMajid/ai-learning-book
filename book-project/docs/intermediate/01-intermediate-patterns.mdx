@@ -1,0 +1,413 @@
+---
+sidebar_position: 1
+title: Intermediate ROS2 Patterns
+---
+
+# Intermediate ROS2 Patterns
+
+This chapter builds on the basic concepts and introduces more sophisticated patterns used in real-world robotics applications.
+
+## Composition and Node Groups
+
+In complex robotics applications, you often need to group related functionality. ROS2 provides composition patterns to combine multiple nodes in a single process.
+
+```python
+import rclpy
+from rclpy.node import Node
+from rclpy.executors import MultiThreadedExecutor
+from std_msgs.msg import String
+
+class SensorNode(Node):
+    def __init__(self):
+        super().__init__('sensor_node')
+        self.publisher = self.create_publisher(String, 'sensor_data', 10)
+        self.timer = self.create_timer(1.0, self.publish_sensor_data)
+        
+    def publish_sensor_data(self):
+        msg = String()
+        msg.data = f'Sensor reading: {42.5}'
+        self.publisher.publish(msg)
+
+class ControllerNode(Node):
+    def __init__(self):
+        super().__init__('controller_node')
+        self.subscription = self.create_subscription(
+            String, 'sensor_data', self.controller_callback, 10)
+        self.publisher = self.create_publisher(String, 'motor_commands', 10)
+        
+    def controller_callback(self, msg):
+        # Process sensor data and generate motor commands
+        processed_data = f'Processed: {msg.data}'
+        cmd_msg = String()
+        cmd_msg.data = processed_data
+        self.publisher.publish(cmd_msg)
+
+def main(args=None):
+    rclpy.init(args=args)
+    
+    # Create multiple nodes
+    sensor_node = SensorNode()
+    controller_node = ControllerNode()
+    
+    # Use MultiThreadedExecutor to handle multiple nodes
+    executor = MultiThreadedExecutor()
+    executor.add_node(sensor_node)
+    executor.add_node(controller_node)
+    
+    try:
+        executor.spin()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        executor.shutdown()
+        rclpy.shutdown()
+```
+
+## Custom Message Types
+
+While standard message types cover many use cases, you often need custom messages for domain-specific applications.
+
+Create a new package with a `msg` directory containing your message definition file:
+
+**CustomRobot.msg:**
+```
+float64 x_position
+float64 y_position
+float64 heading
+string status
+uint8[9] sensor_array
+```
+
+Then use it in your code:
+
+```python
+import rclpy
+from rclpy.node import Node
+# Assuming your custom message is in a package called 'robot_msgs'
+from robot_msgs.msg import CustomRobot
+
+class RobotStateNode(Node):
+    def __init__(self):
+        super().__init__('robot_state_node')
+        self.publisher = self.create_publisher(CustomRobot, 'robot_state', 10)
+        self.timer = self.create_timer(0.1, self.publish_state)
+        
+    def publish_state(self):
+        msg = CustomRobot()
+        msg.x_position = 1.0
+        msg.y_position = 2.0
+        msg.heading = 1.57  # 90 degrees in radians
+        msg.status = 'ACTIVE'
+        msg.sensor_array = [100, 150, 200, 250, 250, 200, 150, 100, 50]
+        self.publisher.publish(msg)
+```
+
+## TF2 Transformations
+
+TF2 (Transform Library) is crucial for managing coordinate frames in robotics applications.
+
+```python
+import rclpy
+from rclpy.node import Node
+from tf2_ros import TransformBroadcaster
+from geometry_msgs.msg import TransformStamped
+import math
+
+class TransformNode(Node):
+    def __init__(self):
+        super().__init__('transform_node')
+        self.tf_broadcaster = TransformBroadcaster(self)
+        self.timer = self.create_timer(0.1, self.broadcast_transform)
+        
+    def broadcast_transform(self):
+        t = TransformStamped()
+        
+        # Read message content and assign it to the transformation variables
+        t.header.stamp = self.get_clock().now().to_msg()
+        t.header.frame_id = 'odom'
+        t.child_frame_id = 'base_link'
+        
+        # Robot is moving in a circle
+        current_time = self.get_clock().now().nanoseconds / 1e9
+        t.transform.translation.x = 1.0 * math.cos(current_time)
+        t.transform.translation.y = 1.0 * math.sin(current_time)
+        t.transform.translation.z = 0.0
+        
+        # Set rotation to zero
+        t.transform.rotation.x = 0.0
+        t.transform.rotation.y = 0.0
+        t.transform.rotation.z = 0.0
+        t.transform.rotation.w = 1.0
+        
+        # Send the transformation
+        self.tf_broadcaster.sendTransform(t)
+```
+
+## Working with Services in Complex Scenarios
+
+Services can be used for more complex operations like path planning:
+
+```python
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import QoSProfile
+from geometry_msgs.msg import Point
+from nav_msgs.srv import GetPlan
+
+class PathPlannerNode(Node):
+    def __init__(self):
+        super().__init__('path_planner_node')
+        self.srv = self.create_service(
+            GetPlan, 
+            'plan_path', 
+            self.plan_path_callback)
+            
+    def plan_path_callback(self, request, response):
+        # Simplified path planning algorithm
+        # In reality, this would be much more complex
+        start = request.start.pose.position
+        goal = request.goal.pose.position
+        
+        # Create a straight line path (simplified)
+        path = []
+        steps = 10
+        for i in range(steps + 1):
+            point = Point()
+            point.x = start.x + (goal.x - start.x) * i / steps
+            point.y = start.y + (goal.y - start.y) * i / steps
+            point.z = start.z + (goal.z - start.z) * i / steps
+            path.append(point)
+        
+        response.plan.poses = path  # Simplified - normally includes poses with orientation
+        response.plan.header.frame_id = 'map'
+        return response
+```
+
+## Parameter Management
+
+Advanced parameter handling with callbacks and validation:
+
+```python
+import rclpy
+from rclpy.node import Node
+from rcl_interfaces.msg import ParameterDescriptor
+from rcl_interfaces.msg import ParameterType
+
+class AdvancedParameterNode(Node):
+    def __init__(self):
+        super().__init__('advanced_parameter_node')
+        
+        # Declare parameters with descriptions and constraints
+        self.declare_parameter(
+            'robot_speed', 
+            0.5,
+            ParameterDescriptor(
+                name='robot_speed',
+                type=ParameterType.PARAMETER_DOUBLE,
+                description='Maximum robot speed in m/s',
+                additional_constraints='Must be between 0.0 and 2.0',
+                floating_point_range=[0.0, 2.0]
+            )
+        )
+        
+        # Declare a parameter with a callback
+        self.add_on_set_parameters_callback(self.parameter_callback)
+        
+        # Get parameter value
+        self.speed = self.get_parameter('robot_speed').value
+        
+    def parameter_callback(self, params):
+        for param in params:
+            if param.name == 'robot_speed' and param.type == ParameterType.PARAMETER_DOUBLE:
+                if 0.0 <= param.value <= 2.0:
+                    self.speed = param.value
+                    self.get_logger().info(f'Updated robot speed to: {self.speed}')
+                    return SetParametersResult(successful=True)
+                else:
+                    self.get_logger().warn(f'Invalid speed value: {param.value}')
+                    return SetParametersResult(successful=False)
+        return SetParametersResult(successful=True)
+```
+
+## Lifecycle Nodes
+
+Lifecycle nodes provide better control over node state management:
+
+```python
+import rclpy
+from rclpy.node import LifecycleNode
+from rclpy.lifecycle import LifecycleState, TransitionCallbackReturn
+from rclpy.executors import SingleThreadedExecutor
+
+class LifecycleExampleNode(LifecycleNode):
+    def __init__(self):
+        super().__init__('lifecycle_example_node')
+        self.get_logger().info('Lifecycle node initialized')
+        
+    def on_configure(self, state: LifecycleState) -> TransitionCallbackReturn:
+        self.get_logger().info('Configuring lifecycle node')
+        # Initialize resources here
+        return TransitionCallbackReturn.SUCCESS
+        
+    def on_activate(self, state: LifecycleState) -> TransitionCallbackReturn:
+        self.get_logger().info('Activating lifecycle node')
+        # Activate the node
+        return TransitionCallbackReturn.SUCCESS
+        
+    def on_deactivate(self, state: LifecycleState) -> TransitionCallbackReturn:
+        self.get_logger().info('Deactivating lifecycle node')
+        # Deactivate the node
+        return TransitionCallbackReturn.SUCCESS
+        
+    def on_cleanup(self, state: LifecycleState) -> TransitionCallbackReturn:
+        self.get_logger().info('Cleaning up lifecycle node')
+        # Cleanup resources
+        return TransitionCallbackReturn.SUCCESS
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = LifecycleExampleNode()
+    
+    # This will transition the node through its lifecycle
+    node.trigger_configure()
+    node.trigger_activate()
+    
+    rclpy.spin(node)
+    
+    node.trigger_deactivate()
+    node.trigger_cleanup()
+    rclpy.shutdown()
+```
+
+## Quality of Service (QoS) Patterns
+
+Different QoS profiles for different use cases:
+
+```python
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import QoSProfile, QoSDurabilityPolicy, QoSHistoryPolicy, QoSReliabilityPolicy
+from std_msgs.msg import String
+
+class QoSExampleNode(Node):
+    def __init__(self):
+        super().__init__('qos_example_node')
+        
+        # For sensor data (frequent, no need to keep old values)
+        sensor_qos = QoSProfile(
+            depth=10,
+            history=QoSHistoryPolicy.RMW_QOS_HISTORY_POLICY_KEEP_LAST,
+            reliability=QoSReliabilityPolicy.RMW_QOS_POLICY_RELIABILITY_BEST_EFFORT,
+            durability=QoSDurabilityPolicy.RMW_QOS_POLICY_DURABILITY_VOLATILE
+        )
+        
+        self.sensor_publisher = self.create_publisher(String, 'sensor_stream', sensor_qos)
+        
+        # For critical commands (must be reliable)
+        cmd_qos = QoSProfile(
+            depth=10,
+            history=QoSHistoryPolicy.RMW_QOS_HISTORY_POLICY_KEEP_LAST,
+            reliability=QoSReliabilityPolicy.RMW_QOS_POLICY_RELIABILITY_RELIABLE,
+            durability=QoSDurabilityPolicy.RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL
+        )
+        
+        self.cmd_publisher = self.create_publisher(String, 'critical_commands', cmd_qos)
+        
+        # For configuration parameters (need to keep last value for late-joining nodes)
+        config_qos = QoSProfile(
+            depth=1,
+            history=QoSHistoryPolicy.RMW_QOS_HISTORY_POLICY_KEEP_LAST,
+            reliability=QoSReliabilityPolicy.RMW_QOS_POLICY_RELIABILITY_RELIABLE,
+            durability=QoSDurabilityPolicy.RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL
+        )
+        
+        self.config_publisher = self.create_publisher(String, 'configuration', config_qos)
+```
+
+## Error Handling and Diagnostics
+
+Robust error handling is essential for production systems:
+
+```python
+import rclpy
+from rclpy.node import Node
+from diagnostic_updater import Updater, FunctionDiagnosticTask
+from diagnostic_msgs.msg import DiagnosticStatus
+
+class RobustNode(Node):
+    def __init__(self):
+        super().__init__('robust_node')
+        
+        # Initialize diagnostics
+        self.diagnostic_updater = Updater(self)
+        self.diagnostic_updater.add(
+            'Node Status', 
+            self.check_node_status
+        )
+        
+        # Initialize components with error handling
+        try:
+            self.setup_components()
+        except Exception as e:
+            self.get_logger().error(f'Failed to setup components: {e}')
+            raise
+            
+        # Timer for diagnostics
+        self.diag_timer = self.create_timer(1.0, self.update_diagnostics)
+        
+    def setup_components(self):
+        """Setup node components with error handling"""
+        self.publisher = self.create_publisher(String, 'output_topic', 10)
+        self.subscription = self.create_subscription(
+            String, 'input_topic', self.message_callback, 10)
+        
+    def message_callback(self, msg):
+        try:
+            # Process message with error handling
+            result = self.process_message(msg)
+            self.publisher.publish(result)
+        except Exception as e:
+            self.get_logger().error(f'Error processing message: {e}')
+            self.publish_error_status()
+            
+    def check_node_status(self, stat):
+        """Diagnostic callback"""
+        try:
+            # Check various subsystems
+            if self.is_operational():
+                stat.summary(DiagnosticStatus.OK, 'Node running normally')
+            else:
+                stat.summary(DiagnosticStatus.WARN, 'Node has warnings')
+        except Exception as e:
+            stat.summary(DiagnosticStatus.ERROR, f'Node error: {e}')
+            
+        stat.add('Last message time', str(self.get_clock().now()))
+        return stat
+        
+    def update_diagnostics(self):
+        """Update diagnostic status"""
+        self.diagnostic_updater.update()
+        
+    def process_message(self, msg):
+        # Your message processing logic here
+        result = String()
+        result.data = f'Processed: {msg.data}'
+        return result
+        
+    def is_operational(self):
+        # Check if node is operational
+        return True  # Simplified check
+```
+
+## Summary
+
+In this intermediate chapter, you learned:
+- How to compose multiple nodes into a single process
+- How to create and use custom message types
+- How to work with TF2 for coordinate transformations
+- Advanced parameter management techniques
+- Lifecycle nodes for better state management
+- Quality of Service patterns for different message types
+- Error handling and diagnostics for production systems
+
+These patterns are essential for building robust, maintainable robotics applications. In the next chapter, we'll explore advanced patterns for production robotics systems.

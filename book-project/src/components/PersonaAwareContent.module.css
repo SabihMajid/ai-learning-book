@@ -1,0 +1,33 @@
+.personaAwareContainer {
+  margin: 20px 0;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.levelContent {
+  padding: 20px;
+  min-height: 200px;
+}
+
+.levelContent.beginner {
+  background-color: #e8f5e9; /* Light green for beginners */
+  border-left: 4px solid #4caf50;
+}
+
+.levelContent.intermediate {
+  background-color: #fff8e1; /* Light yellow for intermediate */
+  border-left: 4px solid #ff9800;
+}
+
+.levelContent.advanced {
+  background-color: #e3f2fd; /* Light blue for advanced */
+  border-left: 4px solid #2196f3;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .levelContent {
+    padding: 15px;
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "/__docusaurus/debug-5ff": {
+    "__comp": "__comp---theme-debug-config-23-a-2ff",
+    "__context": {
+      "plugin": "plugin---docusaurus-debugb-38-ad3"
+    }
+  },
+  "/__docusaurus/debug/config-5ba": {
+    "__comp": "__comp---theme-debug-config-23-a-2ff",
+    "__context": {
+      "plugin": "plugin---docusaurus-debugb-38-ad3"
+    }
+  },
+  "/__docusaurus/debug/content-a2b": {
+    "__comp": "__comp---theme-debug-contentba-8-ce7",
+    "__context": {
+      "plugin": "plugin---docusaurus-debugb-38-ad3"
+    },
+    "__props": "__props---docusaurus-debug-content-3-c-0-be2"
+  },
+  "/__docusaurus/debug/globalData-c3c": {
+    "__comp": "__comp---theme-debug-global-dataede-0fa",
+    "__context": {
+      "plugin": "plugin---docusaurus-debugb-38-ad3"
+    }
+  },
+  "/__docusaurus/debug/metadata-156": {
+    "__comp": "__comp---theme-debug-site-metadata-68-e-3d4",
+    "__context": {
+      "plugin": "plugin---docusaurus-debugb-38-ad3"
+    }
+  },
+  "/__docusaurus/debug/registry-88c": {
+    "__comp": "__comp---theme-debug-registry-679-501",
+    "__context": {
+      "plugin": "plugin---docusaurus-debugb-38-ad3"
+    }
+  },
+  "/__docusaurus/debug/routes-000": {
+    "__comp": "__comp---theme-debug-routes-946-699",
+    "__context": {
+      "plugin": "plugin---docusaurus-debugb-38-ad3"
+    }
+  },
+  "/interface-9ee": {
+    "__comp": "__comp---site-src-pages-interface-jsx-12-c-143",
+    "__context": {
+      "plugin": "plugin---interfacea-74-88b"
+    },
+    "config": "config---interface-5-e-9-ca8"
+  },
+  "/docs-648": {
+    "__comp": "__comp---theme-docs-root-5-e-9-0b6",
+    "__context": {
+      "plugin": "plugin---docsaba-d7c"
+    }
+  },
+  "/docs-6e8": {
+    "__comp": "__comp---theme-doc-version-roota-7-b-5de",
+    "__props": "__props---docs-005-788"
+  },
+  "/docs-9a2": {
+    "__comp": "__comp---theme-doc-roota-94-67a"
+  },
+  "/docs/beginner/basic-concepts-9a3": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-beginner-basic-concepts-9-d-7-cf8"
+  },
+  "/docs/beginner/message-types-997": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-beginner-message-typesb-89-a23"
+  },
+  "/docs/beginner/nodes-topics-c11": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-beginner-nodes-topics-05-f-eab"
+  },
+  "/docs/beginner/parameters-649": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-beginner-parameterscb-7-f22"
+  },
+  "/docs/beginner/ros2-basics-urdu-0f5": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-beginner-ros-2-basics-urdufe-0-71c"
+  },
+  "/docs/beginner/services-actions-e59": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-beginner-services-actions-4-f-1-714"
+  },
+  "/docs/intermediate/intermediate-patterns-b24": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-intermediate-intermediate-patterns-1-b-4-841"
+  },
+  "/docs/intro/getting-started-urdu-2bb": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-intro-getting-started-urdu-2-ab-319"
+  },
+  "/docs/intro/introduction-e91": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-intro-introduction-2-c-8-e6a"
+  },
+  "/docs/intro/multilingual-concepts-cec": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-intro-multilingual-concepts-1-d-7-4dd"
+  },
+  "/docs/physical-ai/introduction-80a": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-physical-ai-introductionb-46-406"
+  },
+  "/docs/physical-ai/locomotion-938": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-physical-ai-locomotion-545-a73"
+  },
+  "/docs/robotic-digital-twin/-fe8": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-robotic-digital-twin-0-cf-79f"
+  },
+  "/docs/tutorials/navigation-tutorial-71a": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-tutorials-navigation-tutorial-536-273"
+  },
+  "/docs/tutorials/publisher-tutorial-65d": {
+    "__comp": "__comp---theme-doc-item-178-a40",
+    "content": "content---docs-tutorials-publisher-tutoriald-4-e-9cb"
+  },
+  "/-fd5": {
+    "__comp": "__comp---theme-mdx-page-1-f-3-b90",
+    "__context": {
+      "plugin": "plugin---interfacea-74-88b"
+    },
+    "content": "content---e-7-c-0a5"
+  }
+}

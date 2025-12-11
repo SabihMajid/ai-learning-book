@@ -1,0 +1,1268 @@
+---
+title: 'Humanoid Robotics: Kinematics and Dynamics'
+description: 'Advanced concepts in humanoid robot kinematics, dynamics, and control'
+---
+
+# Humanoid Robotics: Kinematics and Dynamics (8,000 words)
+
+## Kinematics and dynamics (2,500 words)
+
+### Forward kinematics
+
+Forward kinematics in humanoid robotics involves calculating the position and orientation of each body segment (link) given the joint angles. For humanoid robots with multiple degrees of freedom in legs, arms, and torso, forward kinematics becomes significantly more complex than in simpler robotic systems.
+
+The forward kinematics problem for a humanoid robot can be solved using the Denavit-Hartenberg (DH) convention or modified DH parameters, though alternative representations like exponential coordinates and screw theory are also used for more complex kinematic chains.
+
+For a humanoid robot with n joints, the forward kinematics solution provides the transformation matrix T from the base frame to the end-effector frame:
+
+T = A₁(θ₁) × A₂(θ₂) × ... × Aₙ(θₙ)
+
+Where Aᵢ(θᵢ) represents the transformation matrix from frame i-1 to frame i, which depends on the joint angle θᵢ.
+
+```python
+import numpy as np
+import math
+
+class HumanoidKinematics:
+    def __init__(self):
+        # Define humanoid kinematic chain parameters
+        # Simplified model with 6 DOF leg
+        self.link_lengths = {
+            'hip_to_knee': 0.45,    # meters
+            'knee_to_ankle': 0.45,  # meters
+            'torso_height': 0.75,   # meters
+        }
+
+    def dh_transform(self, a, alpha, d, theta):
+        """Calculate DH transformation matrix"""
+        ct, st = math.cos(theta), math.sin(theta)
+        ca, sa = math.cos(alpha), math.sin(alpha)
+
+        T = np.array([
+            [ct, -st*ca, st*sa, a*ct],
+            [st, ct*ca, -ct*sa, a*st],
+            [0, sa, ca, d],
+            [0, 0, 0, 1]
+        ])
+        return T
+
+    def leg_forward_kinematics(self, joint_angles, side='right'):
+        """
+        Calculate forward kinematics for a leg
+        joint_angles: [hip_yaw, hip_roll, hip_pitch, knee_pitch, ankle_pitch, ankle_roll]
+        """
+        hip_yaw, hip_roll, hip_pitch, knee_pitch, ankle_pitch, ankle_roll = joint_angles
+
+        # Define DH parameters for the leg (simplified)
+        # Hip yaw joint
+        T1 = self.dh_transform(0, 0, 0, hip_yaw)
+        # Hip roll joint
+        T2 = self.dh_transform(0, -math.pi/2, 0, hip_roll)
+        # Hip pitch joint
+        T3 = self.dh_transform(0, math.pi/2, 0, hip_pitch)
+        # Upper leg (to knee)
+        T4 = self.dh_transform(self.link_lengths['hip_to_knee'], 0, 0, 0)
+        # Knee pitch joint
+        T5 = self.dh_transform(0, 0, 0, knee_pitch)
+        # Lower leg (to ankle)
+        T6 = self.dh_transform(self.link_lengths['knee_to_ankle'], 0, 0, 0)
+        # Ankle pitch joint
+        T7 = self.dh_transform(0, 0, 0, ankle_pitch)
+        # Ankle roll joint
+        T8 = self.dh_transform(0, 0, 0, ankle_roll)
+
+        # Calculate total transformation
+        T_total = T1 @ T2 @ T3 @ T4 @ T5 @ T6 @ T7 @ T8
+
+        return T_total
+
+    def full_body_forward_kinematics(self, joint_angles_dict):
+        """
+        Calculate forward kinematics for the full humanoid body
+        joint_angles_dict: Dictionary with joint angles for each limb
+        """
+        # Base transformation (typically torso)
+        T_torso = np.eye(4)
+
+        # Calculate for right leg
+        T_right_foot = self.leg_forward_kinematics(
+            joint_angles_dict['right_leg'],
+            side='right'
+        )
+
+        # Calculate for left leg
+        T_left_foot = self.leg_forward_kinematics(
+            joint_angles_dict['left_leg'],
+            side='left'
+        )
+
+        # Calculate for right arm
+        T_right_hand = self.arm_forward_kinematics(
+            joint_angles_dict['right_arm']
+        )
+
+        # Calculate for left arm
+        T_left_hand = self.arm_forward_kinematics(
+            joint_angles_dict['left_arm']
+        )
+
+        return {
+            'torso': T_torso,
+            'right_foot': T_right_foot,
+            'left_foot': T_left_foot,
+            'right_hand': T_right_hand,
+            'left_hand': T_left_hand
+        }
+
+    def arm_forward_kinematics(self, joint_angles):
+        """Calculate forward kinematics for an arm"""
+        # Simplified 7 DOF arm model
+        shoulder_yaw, shoulder_pitch, shoulder_roll, elbow_pitch, elbow_roll, wrist_pitch, wrist_yaw = joint_angles
+
+        # Define DH parameters for the arm
+        T1 = self.dh_transform(0, 0, 0, shoulder_yaw)      # Shoulder yaw
+        T2 = self.dh_transform(0, -math.pi/2, 0, shoulder_pitch)  # Shoulder pitch
+        T3 = self.dh_transform(0, math.pi/2, 0, shoulder_roll)    # Shoulder roll
+        T4 = self.dh_transform(0.3, 0, 0, 0)              # Upper arm
+        T5 = self.dh_transform(0, -math.pi/2, 0, elbow_pitch)     # Elbow pitch
+        T6 = self.dh_transform(0, math.pi/2, 0, elbow_roll)       # Elbow roll
+        T7 = self.dh_transform(0.3, 0, 0, 0)              # Forearm
+        T8 = self.dh_transform(0, -math.pi/2, 0, wrist_pitch)     # Wrist pitch
+        T9 = self.dh_transform(0, math.pi/2, 0, wrist_yaw)        # Wrist yaw
+
+        T_total = T1 @ T2 @ T3 @ T4 @ T5 @ T6 @ T7 @ T8 @ T9
+        return T_total
+
+# Example usage
+kinematics = HumanoidKinematics()
+
+# Define joint angles for a simple pose
+joint_config = {
+    'right_leg': [0, 0, 0, 0, 0, 0],  # Extended leg
+    'left_leg': [0, 0, -0.5, 1.0, -0.5, 0],  # Bent leg (walking pose)
+    'right_arm': [0, 0, 0, 0, 0, 0, 0],
+    'left_arm': [0, 0, 0, 0, 0, 0, 0]
+}
+
+full_pose = kinematics.full_body_forward_kinematics(joint_config)
+print("Right foot position:", full_pose['right_foot'][:3, 3])
+print("Left foot position:", full_pose['left_foot'][:3, 3])
+```
+
+The forward kinematics solution provides the pose (position and orientation) of each link in the robot's kinematic chain. For humanoid robots, this is essential for tasks like walking pattern generation, manipulation planning, and collision avoidance.
+
+### Inverse kinematics
+
+Inverse kinematics (IK) is the reverse problem of forward kinematics: given a desired end-effector position and orientation, find the joint angles that achieve this configuration. For humanoid robots, IK is particularly challenging due to the redundancy (more degrees of freedom than necessary to achieve a task) and the need to satisfy balance constraints.
+
+The inverse kinematics problem can be formulated as an optimization problem where the objective is to minimize the difference between the desired and actual end-effector pose while satisfying joint limits and other constraints:
+
+min ||f(θ) - x_desired||²
+subject to: θ_min ≤ θ ≤ θ_max
+            balance constraints
+            collision avoidance constraints
+
+Several approaches exist for solving inverse kinematics in humanoid robots:
+
+**Analytical Solutions**: For simple kinematic chains with specific geometries, closed-form solutions may exist. However, for complex humanoid robots with many degrees of freedom, analytical solutions are typically not available.
+
+**Jacobian-based Methods**: These methods use the Jacobian matrix that relates joint velocities to end-effector velocities. The pseudoinverse of the Jacobian can be used to solve for joint angle changes needed to achieve desired end-effector motion.
+
+**Iterative Methods**: Techniques like the Newton-Raphson method or Cyclic Coordinate Descent (CCD) iteratively refine joint angles until the desired end-effector pose is achieved.
+
+```python
+import numpy as np
+from scipy.optimize import minimize
+from scipy.linalg import pinv
+
+class HumanoidInverseKinematics:
+    def __init__(self, kinematics_model):
+        self.kinematics = kinematics_model
+        self.joints_limits = {
+            'hip_yaw': (-0.5, 0.5),
+            'hip_roll': (-0.5, 0.5),
+            'hip_pitch': (-1.0, 0.5),
+            'knee_pitch': (0, 2.0),
+            'ankle_pitch': (-0.5, 0.5),
+            'ankle_roll': (-0.3, 0.3)
+        }
+
+    def jacobian(self, joint_angles, end_effector_func, delta=1e-6):
+        """Calculate the Jacobian matrix using finite differences"""
+        n = len(joint_angles)
+        # Assume end_effector_func returns 6D pose [x,y,z,rx,ry,rz]
+        m = 6
+
+        J = np.zeros((m, n))
+        current_pose = end_effector_func(joint_angles)
+
+        for i in range(n):
+            # Positive perturbation
+            angles_plus = joint_angles.copy()
+            angles_plus[i] += delta
+            pose_plus = end_effector_func(angles_plus)
+
+            # Negative perturbation
+            angles_minus = joint_angles.copy()
+            angles_minus[i] -= delta
+            pose_minus = end_effector_func(angles_minus)
+
+            # Calculate derivative
+            J[:, i] = (pose_plus - pose_minus) / (2 * delta)
+
+        return J
+
+    def jacobian_inverse_kinematics(self, initial_joints, target_pose, max_iterations=100, tolerance=1e-4):
+        """
+        Solve inverse kinematics using Jacobian pseudoinverse
+        """
+        current_joints = initial_joints.copy()
+
+        for iteration in range(max_iterations):
+            # Calculate current end-effector pose
+            current_pose = self.forward_kinematics_end_effector(current_joints)
+
+            # Calculate error
+            error = target_pose - current_pose
+
+            # Check if we're close enough
+            if np.linalg.norm(error) < tolerance:
+                print(f"Converged after {iteration} iterations")
+                return current_joints
+
+            # Calculate Jacobian
+            J = self.jacobian(current_joints, self.forward_kinematics_end_effector)
+
+            # Calculate joint updates using pseudoinverse
+            joint_updates = pinv(J) @ error
+
+            # Apply updates with step size control
+            step_size = 0.1
+            current_joints += step_size * joint_updates
+
+            # Apply joint limits
+            current_joints = np.clip(current_joints,
+                                   [lim[0] for lim in self.joints_limits.values()],
+                                   [lim[1] for lim in self.joints_limits.values()])
+
+        print(f"Did not converge after {max_iterations} iterations")
+        return current_joints
+
+    def forward_kinematics_end_effector(self, joint_angles):
+        """Calculate end-effector pose from joint angles (simplified)"""
+        # This is a simplified example - in practice, this would call the full FK
+        # For demonstration, return a 6D pose [x,y,z,rx,ry,rz]
+        x = joint_angles[0] * 0.1  # Simplified mapping
+        y = joint_angles[1] * 0.1
+        z = 0.5 + joint_angles[2] * 0.05
+        rx = joint_angles[3] * 0.1
+        ry = joint_angles[4] * 0.1
+        rz = joint_angles[5] * 0.1
+
+        return np.array([x, y, z, rx, ry, rz])
+
+    def optimization_based_ik(self, initial_joints, target_pose, weights=None):
+        """
+        Solve inverse kinematics using optimization
+        """
+        if weights is None:
+            weights = np.ones(6)  # Equal weights for position and orientation
+
+        def objective(joint_angles):
+            current_pose = self.forward_kinematics_end_effector(joint_angles)
+            error = target_pose - current_pose
+            weighted_error = error * weights
+            return np.sum(weighted_error ** 2)
+
+        # Define bounds based on joint limits
+        bounds = [(lim[0], lim[1]) for lim in self.joints_limits.values()]
+
+        # Solve optimization problem
+        result = minimize(
+            objective,
+            initial_joints,
+            method='L-BFGS-B',
+            bounds=bounds
+        )
+
+        return result.x, result.success
+
+# Example usage
+ik_solver = HumanoidInverseKinematics(kinematics)
+
+# Define target pose [x, y, z, rx, ry, rz]
+target_pose = np.array([0.2, 0.1, 0.3, 0.1, 0.05, 0.0])
+
+# Initial joint configuration
+initial_joints = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+
+# Solve using optimization
+optimal_joints, success = ik_solver.optimization_based_ik(initial_joints, target_pose)
+
+if success:
+    print(f"Optimization-based IK solution: {optimal_joints}")
+else:
+    print("Optimization failed to find solution")
+```
+
+For humanoid robots, additional considerations in inverse kinematics include:
+
+**Redundancy Resolution**: Humanoid robots typically have more degrees of freedom than required for a specific task. The redundancy can be resolved by optimizing secondary objectives such as minimizing joint velocities, maximizing manipulability, or maintaining balance.
+
+**Balance Constraints**: For humanoid robots, the inverse kinematics solution must consider balance constraints to ensure the robot remains stable. This often involves constraining the Zero Moment Point (ZMP) or Center of Mass (CoM) to remain within the support polygon.
+
+**Multiple End-Effector Tasks**: Humanoid robots often need to satisfy multiple end-effector tasks simultaneously (e.g., both feet on ground, hands at specific positions). Hierarchical or weighted approaches can be used to prioritize different tasks.
+
+### Jacobian matrices
+
+The Jacobian matrix is fundamental to differential kinematics, relating joint velocities to end-effector velocities. For a system with n joints and an m-dimensional end-effector task space, the Jacobian J is an m×n matrix:
+
+dx/dt = J(θ) × dθ/dt
+
+Where dx/dt is the end-effector velocity, dθ/dt is the joint velocity, and J(θ) is the Jacobian matrix that depends on the current joint configuration θ.
+
+For humanoid robots, the Jacobian can be computed for different tasks:
+- Position Jacobian: relates joint velocities to end-effector linear velocity
+- Orientation Jacobian: relates joint velocities to end-effector angular velocity
+- Full pose Jacobian: combines position and orientation
+
+```python
+class HumanoidJacobian:
+    def __init__(self, kinematics_model):
+        self.kinematics = kinematics_model
+
+    def geometric_jacobian(self, joint_angles, link_index, base_transform=np.eye(4)):
+        """
+        Calculate geometric Jacobian for a specific link
+        This version focuses on position and orientation
+        """
+        n = len(joint_angles)
+        J = np.zeros((6, n))  # 6 DOF: 3 for position, 3 for orientation
+
+        # Calculate forward kinematics to get current link poses
+        # For each joint, calculate its contribution to end-effector velocity
+
+        # Simplified implementation - in practice, you'd calculate this based on
+        # the kinematic structure of your specific humanoid
+
+        for i in range(n):
+            # Calculate the axis of rotation/translation for joint i
+            # This is a simplified example - actual implementation depends on joint type
+            joint_axis = np.array([0, 0, 1])  # Z-axis rotation for revolute joint
+
+            # Calculate position of joint i relative to end-effector
+            # This would require calculating transforms from joint i to end-effector
+            joint_pos = np.array([0, 0, 0])  # Simplified
+            ee_pos = np.array([0.5, 0.2, 0.8])  # Simplified end-effector position
+
+            # Position contribution: J[:, i] = [z_i × (p_ee - p_i); z_i]
+            # where z_i is the joint axis and p_ee - p_i is the position vector
+            position_contribution = np.cross(joint_axis, ee_pos - joint_pos)
+            orientation_contribution = joint_axis
+
+            J[:3, i] = position_contribution  # Linear velocity part
+            J[3:, i] = orientation_contribution  # Angular velocity part
+
+        return J
+
+    def compute_manipulability(self, jacobian):
+        """Calculate manipulability measure"""
+        # Manipulability = sqrt(det(J * J^T))
+        JJT = jacobian @ jacobian.T
+        manipulability = np.sqrt(np.linalg.det(JJT))
+        return manipulability
+
+    def find_singularities(self, jacobian):
+        """Identify singular configurations"""
+        # Calculate condition number of Jacobian
+        # High condition number indicates near-singularity
+        condition_number = np.linalg.cond(jacobian)
+
+        # Calculate SVD to identify singular directions
+        U, s, Vt = np.linalg.svd(jacobian)
+
+        # Singular values close to zero indicate singularities
+        singular_threshold = 1e-6
+        near_singular = np.any(s < singular_threshold)
+
+        return {
+            'condition_number': condition_number,
+            'near_singular': near_singular,
+            'rank': np.linalg.matrix_rank(jacobian),
+            'min_singular_value': np.min(s)
+        }
+
+# Example usage
+jacobian_calc = HumanoidJacobian(kinematics)
+sample_joints = np.array([0.1, -0.2, 0.3, 0.4, -0.1, 0.05])
+J = jacobian_calc.geometric_jacobian(sample_joints)
+
+print(f"Jacobian shape: {J.shape}")
+print(f"Manipulability: {jacobian_calc.compute_manipulability(J)}")
+print(f"Singular analysis: {jacobian_calc.find_singularities(J)}")
+```
+
+### Code examples
+
+The following example demonstrates a complete inverse kinematics solution for a humanoid leg:
+
+```python
+import numpy as np
+from scipy.optimize import minimize
+import matplotlib.pyplot as plt
+
+class HumanoidLegIK:
+    def __init__(self):
+        # Leg segment lengths (simplified)
+        self.upper_leg_length = 0.45  # hip to knee
+        self.lower_leg_length = 0.45  # knee to ankle
+
+        # Joint limits (radians)
+        self.joint_limits = {
+            'hip_pitch': (-1.57, 0.5),    # -90° to 28.6°
+            'knee_pitch': (0, 2.5),       # 0° to 143.2°
+            'ankle_pitch': (-0.5, 0.5)    # -28.6° to 28.6°
+        }
+
+    def forward_kinematics(self, hip_pitch, knee_pitch, ankle_pitch):
+        """
+        Calculate foot position from joint angles
+        """
+        # Calculate knee position relative to hip
+        knee_x = self.upper_leg_length * np.sin(hip_pitch)
+        knee_z = self.upper_leg_length * np.cos(hip_pitch)
+
+        # Calculate foot position relative to hip
+        total_angle = hip_pitch + knee_pitch
+        foot_x = knee_x + self.lower_leg_length * np.sin(total_angle)
+        foot_z = knee_z + self.lower_leg_length * np.cos(total_angle)
+
+        # Add ankle pitch effect
+        ankle_effect_x = self.foot_length * np.sin(ankle_pitch)
+        ankle_effect_z = self.foot_length * np.cos(ankle_pitch)
+
+        final_x = foot_x + ankle_effect_x
+        final_z = foot_z - ankle_effect_z  # Negative because ankle pitch affects height
+
+        return np.array([final_x, 0, final_z])  # 3D position [x, y, z]
+
+    def ik_objective(self, joint_angles, target_pos):
+        """
+        Objective function for optimization-based IK
+        """
+        hip_pitch, knee_pitch, ankle_pitch = joint_angles
+
+        # Calculate current foot position
+        current_pos = self.forward_kinematics(hip_pitch, knee_pitch, ankle_pitch)
+
+        # Calculate error
+        error = np.linalg.norm(current_pos - target_pos)
+
+        # Add penalty for joint limit violations
+        limit_penalty = 0
+        if hip_pitch < self.joint_limits['hip_pitch'][0] or hip_pitch > self.joint_limits['hip_pitch'][1]:
+            limit_penalty += 100 * min(
+                abs(hip_pitch - self.joint_limits['hip_pitch'][0]),
+                abs(hip_pitch - self.joint_limits['hip_pitch'][1])
+            )
+
+        if knee_pitch < self.joint_limits['knee_pitch'][0] or knee_pitch > self.joint_limits['knee_pitch'][1]:
+            limit_penalty += 100 * min(
+                abs(knee_pitch - self.joint_limits['knee_pitch'][0]),
+                abs(knee_pitch - self.joint_limits['knee_pitch'][1])
+            )
+
+        if ankle_pitch < self.joint_limits['ankle_pitch'][0] or ankle_pitch > self.joint_limits['ankle_pitch'][1]:
+            limit_penalty += 100 * min(
+                abs(ankle_pitch - self.joint_limits['ankle_pitch'][0]),
+                abs(ankle_pitch - self.joint_limits['ankle_pitch'][1])
+            )
+
+        return error + limit_penalty
+
+    def solve_ik(self, target_pos, initial_guess=None):
+        """
+        Solve inverse kinematics using optimization
+        """
+        if initial_guess is None:
+            initial_guess = [0.0, 0.0, 0.0]  # [hip_pitch, knee_pitch, ankle_pitch]
+
+        # Define bounds
+        bounds = [
+            self.joint_limits['hip_pitch'],
+            self.joint_limits['knee_pitch'],
+            self.joint_limits['ankle_pitch']
+        ]
+
+        # Solve optimization problem
+        result = minimize(
+            self.ik_objective,
+            initial_guess,
+            args=(target_pos,),
+            method='L-BFGS-B',
+            bounds=bounds
+        )
+
+        if result.success:
+            return result.x, result.fun  # joint angles, error
+        else:
+            return initial_guess, float('inf')  # Return initial guess if failed
+
+# Example usage
+leg_ik = HumanoidLegIK()
+
+# Define target foot position
+target_foot_pos = np.array([0.3, 0, 0.2])  # x=0.3m forward, z=0.2m height
+
+# Solve inverse kinematics
+joint_angles, error = leg_ik.solve_ik(target_foot_pos)
+
+print(f"Target position: {target_foot_pos}")
+print(f"Solution joint angles: hip={joint_angles[0]:.3f}, knee={joint_angles[1]:.3f}, ankle={joint_angles[2]:.3f}")
+print(f"Position error: {error:.6f}")
+
+# Verify solution
+final_pos = leg_ik.forward_kinematics(*joint_angles)
+print(f"Actual position: {final_pos}")
+print(f"Verification error: {np.linalg.norm(final_pos - target_foot_pos):.6f}")
+```
+
+## Bipedal locomotion (2,500 words)
+
+### Zero Moment Point (ZMP)
+
+The Zero Moment Point (ZMP) is a fundamental concept in bipedal robotics that describes the point on the ground where the net moment of the ground reaction forces is zero. For stable walking, the ZMP must remain within the support polygon defined by the feet contact points.
+
+The ZMP is calculated from the robot's center of mass (CoM) position and acceleration:
+
+ZMP_x = x_com - (h * ẍ_com) / g
+ZMP_y = y_com - (h * ÿ_com) / g
+
+Where:
+- (x_com, y_com) is the projection of the CoM on the ground plane
+- h is the height of the CoM above the ground
+- (ẍ_com, ÿ_com) are the CoM accelerations
+- g is the gravitational acceleration
+
+```python
+import numpy as np
+
+class ZMPCalculator:
+    def __init__(self, com_height=0.8):
+        self.com_height = com_height  # Height of center of mass above ground
+        self.gravity = 9.81  # m/s²
+
+    def calculate_zmp(self, com_pos, com_acc):
+        """
+        Calculate Zero Moment Point from CoM position and acceleration
+        com_pos: [x, y, z] position of center of mass
+        com_acc: [ẍ, ÿ, z̈] acceleration of center of mass
+        """
+        x_com, y_com, _ = com_pos
+        x_acc, y_acc, _ = com_acc
+
+        zmp_x = x_com - (self.com_height * x_acc) / self.gravity
+        zmp_y = y_com - (self.com_height * y_acc) / self.gravity
+
+        return np.array([zmp_x, zmp_y])
+
+    def is_stable(self, zmp, support_polygon):
+        """
+        Check if ZMP is within support polygon
+        support_polygon: List of [x, y] vertices of support polygon
+        """
+        # Use ray casting algorithm to check if point is inside polygon
+        x, y = zmp
+        n = len(support_polygon)
+        inside = False
+
+        p1x, p1y = support_polygon[0]
+        for i in range(1, n + 1):
+            p2x, p2y = support_polygon[i % n]
+            if y > min(p1y, p2y):
+                if y <= max(p1y, p2y):
+                    if x <= max(p1x, p2x):
+                        if p1y != p2y:
+                            xinters = (y - p1y) * (p2x - p1x) / (p2y - p1y) + p1x
+                        if p1x == p2x or x <= xinters:
+                            inside = not inside
+            p1x, p1y = p2x, p2y
+
+        return inside
+
+    def calculate_support_polygon(self, left_foot_pos, right_foot_pos, foot_size=0.15):
+        """
+        Calculate support polygon based on foot positions
+        foot_size: Approximate size of foot (length and width)
+        """
+        # If both feet are on ground, support polygon is convex hull of both feet
+        if self.are_both_feet_down(left_foot_pos, right_foot_pos):
+            # Simplified: rectangle covering both feet
+            min_x = min(left_foot_pos[0], right_foot_pos[0]) - foot_size/2
+            max_x = max(left_foot_pos[0], right_foot_pos[0]) + foot_size/2
+            min_y = min(left_foot_pos[1], right_foot_pos[1]) - foot_size/2
+            max_y = max(left_foot_pos[1], right_foot_pos[1]) + foot_size/2
+
+            return [
+                [min_x, min_y],
+                [max_x, min_y],
+                [max_x, max_y],
+                [min_x, max_y]
+            ]
+        else:
+            # Single support: use foot position
+            if self.is_left_foot_down(left_foot_pos):
+                center = left_foot_pos[:2]
+            else:
+                center = right_foot_pos[:2]
+
+            return [
+                [center[0] - foot_size/2, center[1] - foot_size/2],
+                [center[0] + foot_size/2, center[1] - foot_size/2],
+                [center[0] + foot_size/2, center[1] + foot_size/2],
+                [center[0] - foot_size/2, center[1] + foot_size/2]
+            ]
+
+    def are_both_feet_down(self, left_pos, right_pos):
+        """Check if both feet are on the ground (simplified)"""
+        # In real implementation, this would check force sensors
+        return abs(left_pos[2]) < 0.01 and abs(right_pos[2]) < 0.01  # z < 1cm
+
+    def is_left_foot_down(self, left_pos):
+        """Check if left foot is on the ground"""
+        return abs(left_pos[2]) < 0.01
+
+    def is_right_foot_down(self, right_pos):
+        """Check if right foot is on the ground"""
+        return abs(right_pos[2]) < 0.01
+
+# Example usage
+zmp_calc = ZMPCalculator(com_height=0.85)
+
+# Simulated CoM position and acceleration
+com_pos = np.array([0.1, 0.05, 0.85])  # [x, y, z] in meters
+com_acc = np.array([0.2, -0.1, 0.0])   # [ẍ, ÿ, z̈] in m/s²
+
+# Calculate ZMP
+zmp = zmp_calc.calculate_zmp(com_pos, com_acc)
+print(f"ZMP position: {zmp}")
+
+# Define foot positions (simplified)
+left_foot = np.array([0.1, 0.1, 0.0])   # [x, y, z]
+right_foot = np.array([0.1, -0.1, 0.0]) # [x, y, z]
+
+# Calculate support polygon
+support_poly = zmp_calc.calculate_support_polygon(left_foot, right_foot)
+print(f"Support polygon: {support_poly}")
+
+# Check stability
+is_stable = zmp_calc.is_stable(zmp, support_poly)
+print(f"Is robot stable: {is_stable}")
+```
+
+The ZMP concept is central to many walking pattern generation algorithms, including the Linear Inverted Pendulum Model (LIPM) and its extensions.
+
+### Central Pattern Generators
+
+Central Pattern Generators (CPGs) are neural networks that produce rhythmic patterns of motor activity independent of sensory feedback. In humanoid robotics, CPGs are used to generate natural, adaptive walking patterns that can respond to environmental changes and disturbances.
+
+A basic CPG for bipedal locomotion consists of coupled oscillators that control different joints in a coordinated manner. The oscillators are coupled to ensure proper phase relationships between joints.
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+class CPGNetwork:
+    def __init__(self, dt=0.01):
+        self.dt = dt  # Time step
+        self.oscillators = 6  # Number of oscillators (for different joints)
+
+        # Oscillator states [phase, amplitude] for each oscillator
+        self.states = np.zeros((self.oscillators, 2))
+        self.states[:, 1] = 1.0  # Initialize amplitudes to 1
+
+        # Coupling matrix (defines connections between oscillators)
+        self.coupling_matrix = self._create_coupling_matrix()
+
+        # Natural frequencies for each oscillator
+        self.natural_freqs = np.array([1.0, 1.0, 1.0, 1.0, 1.0, 1.0])  # Hz
+
+        # Other parameters
+        self.coupling_strength = 0.5
+        self.feedback_gain = 0.1
+
+    def _create_coupling_matrix(self):
+        """
+        Create coupling matrix for bipedal locomotion
+        Oscillators represent:
+        0: Left hip pitch
+        1: Right hip pitch
+        2: Left knee pitch
+        3: Right knee pitch
+        4: Left ankle pitch
+        5: Right ankle pitch
+        """
+        # Create anti-phase coupling between left and right legs
+        # Same phase within each leg
+        coupling = np.array([
+            [-1,  1,  0.8,  0,  0.8,  0],   # Left hip affects...
+            [1,  -1,   0, 0.8,   0, 0.8],   # Right hip affects...
+            [0.8, 0,  -1,  1,  0.8,  0],   # Left knee affects...
+            [0, 0.8,   1, -1,   0, 0.8],   # Right knee affects...
+            [0.8, 0, 0.8,  0,  -1,  1],   # Left ankle affects...
+            [0, 0.8, 0, 0.8,   1, -1]    # Right ankle affects...
+        ])
+        return coupling
+
+    def step(self, feedback_signals=None):
+        """
+        Update CPG network for one time step
+        feedback_signals: Array of feedback values from sensors (optional)
+        """
+        if feedback_signals is None:
+            feedback_signals = np.zeros(self.oscillators)
+
+        # Update oscillator states using coupled oscillator equations
+        new_states = np.zeros_like(self.states)
+
+        for i in range(self.oscillators):
+            # Phase dynamics
+            phase_dot = 2 * np.pi * self.natural_freqs[i]
+
+            # Add coupling from other oscillators
+            for j in range(self.oscillators):
+                if i != j:
+                    phase_diff = self.states[j, 0] - self.states[i, 0]
+                    coupling_effect = self.coupling_strength * self.coupling_matrix[i, j] * np.sin(phase_diff)
+                    phase_dot += coupling_effect
+
+            # Add feedback
+            phase_dot += self.feedback_gain * feedback_signals[i]
+
+            # Update phase (keep in [-π, π])
+            new_states[i, 0] = self.states[i, 0] + phase_dot * self.dt
+            new_states[i, 0] = ((new_states[i, 0] + np.pi) % (2 * np.pi)) - np.pi
+
+            # Amplitude remains constant in this simple model
+            new_states[i, 1] = self.states[i, 1]
+
+        self.states = new_states
+
+        # Output joint commands (sinusoidal based on phase and amplitude)
+        outputs = self.states[:, 1] * np.sin(self.states[:, 0])
+        return outputs
+
+    def get_joint_commands(self):
+        """
+        Get current joint commands from CPG states
+        """
+        return self.states[:, 1] * np.sin(self.states[:, 0])
+
+class CPGWalkingController:
+    def __init__(self):
+        self.cpg = CPGNetwork(dt=0.01)
+        self.joint_commands = np.zeros(6)  # [left_hip, right_hip, left_knee, right_knee, left_ankle, right_ankle]
+        self.step_phase = 0  # Track walking phase
+
+    def update(self, dt=0.01, external_feedback=None):
+        """
+        Update walking controller
+        """
+        # Generate rhythmic patterns using CPG
+        self.joint_commands = self.cpg.step(external_feedback)
+
+        # Add basic walking pattern modulation
+        self._modulate_for_walking()
+
+        return self.joint_commands
+
+    def _modulate_for_walking(self):
+        """
+        Add walking-specific modulations to basic CPG output
+        """
+        # Modulate based on walking phase and desired speed
+        walk_freq = 0.8  # Hz, typical walking frequency
+
+        # Add forward walking bias
+        forward_bias = 0.1
+        self.joint_commands[0] += forward_bias  # Left hip
+        self.joint_commands[1] -= forward_bias  # Right hip (opposite phase)
+
+        # Add knee flexion during swing phase
+        self.joint_commands[2] += 0.05  # Left knee
+        self.joint_commands[3] -= 0.05  # Right knee (opposite phase)
+
+    def get_desired_joint_angles(self):
+        """
+        Get desired joint angles for the robot
+        """
+        # Scale CPG outputs to appropriate joint angle ranges
+        # These scaling factors would be tuned for the specific robot
+        scale_factors = np.array([0.5, 0.5, 0.8, 0.8, 0.3, 0.3])  # Scale for each joint
+        offset_factors = np.array([-0.1, 0.1, 0.2, -0.2, 0.0, 0.0])  # Offset for each joint
+
+        return self.joint_commands * scale_factors + offset_factors
+
+# Example usage
+cpg_controller = CPGWalkingController()
+
+# Simulate walking for a few seconds
+time_points = []
+joint_angles = []
+
+for t in np.arange(0, 5, 0.01):  # 5 seconds of walking
+    commands = cpg_controller.update(dt=0.01)
+    angles = cpg_controller.get_desired_joint_angles()
+
+    time_points.append(t)
+    joint_angles.append(angles.copy())
+
+joint_angles = np.array(joint_angles)
+
+# Plot results
+fig, axes = plt.subplots(3, 2, figsize=(12, 10))
+joint_names = ['Left Hip', 'Right Hip', 'Left Knee', 'Right Knee', 'Left Ankle', 'Right Ankle']
+
+for i in range(6):
+    row = i // 2
+    col = i % 2
+    axes[row, col].plot(time_points, joint_angles[:, i])
+    axes[row, col].set_title(f'{joint_names[i]} Angle')
+    axes[row, col].set_xlabel('Time (s)')
+    axes[row, col].set_ylabel('Angle (rad)')
+    axes[row, col].grid(True)
+
+plt.tight_layout()
+plt.show()
+
+print("CPG Walking Controller Example Complete")
+```
+
+### Walking gait generation
+
+Walking gait generation for humanoid robots involves creating coordinated joint trajectories that result in stable, efficient locomotion. Several approaches exist, including pre-programmed trajectories, online optimization, and learning-based methods.
+
+A common approach is to use a 3D Linear Inverted Pendulum Model (3D-LIPM) to generate center of mass trajectories that maintain balance, then inverse kinematics to determine joint angles.
+
+```python
+class WalkingGaitGenerator:
+    def __init__(self, com_height=0.85, step_length=0.3, step_duration=0.8):
+        self.com_height = com_height  # CoM height (m)
+        self.step_length = step_length  # Step length (m)
+        self.step_duration = step_duration  # Time for one step (s)
+        self.gravity = 9.81
+
+        # Pre-computed trajectory parameters
+        self.omega = np.sqrt(self.gravity / self.com_height)
+
+        # Walking state
+        self.current_time = 0.0
+        self.left_support = True  # Which foot is in support
+        self.step_count = 0
+
+        # Store trajectory points for visualization
+        self.trajectory_points = []
+
+    def generate_com_trajectory(self, start_time, end_time):
+        """
+        Generate CoM trajectory using 3D-LIPM for a walking step
+        """
+        times = np.arange(start_time, end_time, 0.01)
+        com_trajectory = []
+
+        for t in times:
+            # Calculate phase in current step
+            phase = ((t - start_time) / self.step_duration) % 1.0
+
+            # Calculate CoM position using LIPM solution
+            # For simplicity, assume straight line walking
+            x_start = self.step_length * self.step_count
+            x_end = x_start + self.step_length
+
+            # X position (forward progression)
+            x_com = x_start + phase * self.step_length
+
+            # Y position (lateral movement for balance)
+            # Alternate between feet to maintain balance
+            if self.left_support:
+                y_com = -0.1 + 0.2 * np.sin(np.pi * phase)  # Shift to right foot
+            else:
+                y_com = 0.1 - 0.2 * np.sin(np.pi * phase)   # Shift to left foot
+
+            # Z position (minimal variation for stability)
+            z_com = self.com_height + 0.02 * np.sin(2 * np.pi * phase)
+
+            com_trajectory.append([x_com, y_com, z_com])
+
+        return np.array(com_trajectory)
+
+    def generate_foot_trajectory(self, support_foot_pos, swing_foot_pos, phase):
+        """
+        Generate smooth trajectory for swing foot
+        """
+        # Simplified foot trajectory: lift, move forward, place down
+        lift_height = 0.05  # Maximum foot lift (m)
+
+        if phase < 0.3:  # Lift phase
+            foot_x = swing_foot_pos[0] + self.step_length * phase / 0.3
+            foot_y = swing_foot_pos[1]
+            foot_z = swing_foot_pos[2] + lift_height * np.sin(np.pi * phase / 0.3)
+        elif phase < 0.7:  # Move forward phase
+            foot_x = swing_foot_pos[0] + self.step_length * (0.3 + 0.4 * (phase - 0.3) / 0.4)
+            foot_y = swing_foot_pos[1]
+            foot_z = swing_foot_pos[2] + lift_height * np.sin(np.pi * 0.5)  # Maintain height
+        else:  # Place down phase
+            foot_x = swing_foot_pos[0] + self.step_length
+            foot_y = swing_foot_pos[1]
+            foot_z = swing_foot_pos[2] + lift_height * np.sin(np.pi * 0.5) * (1 - (phase - 0.7) / 0.3)
+
+        return np.array([foot_x, foot_y, max(0, foot_z)])  # Don't go below ground
+
+    def calculate_joint_angles(self, com_pos, left_foot_pos, right_foot_pos):
+        """
+        Calculate joint angles using inverse kinematics
+        This is a simplified implementation
+        """
+        # This would typically use a full inverse kinematics solver
+        # For this example, we'll return placeholder values
+        # In a real implementation, this would solve for all leg joints
+
+        # Calculate required joint angles based on CoM and foot positions
+        # This is highly simplified - real implementation would be much more complex
+
+        # Placeholder: return some reasonable joint angles
+        # In practice, you'd use full-body inverse kinematics
+        left_leg_joints = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]  # [hip_yaw, hip_roll, hip_pitch, knee_pitch, ankle_pitch, ankle_roll]
+        right_leg_joints = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+        return left_leg_joints, right_leg_joints
+
+    def update(self, dt):
+        """
+        Update walking gait generator
+        """
+        self.current_time += dt
+
+        # Determine current walking phase
+        step_phase = (self.current_time % self.step_duration) / self.step_duration
+        current_step = int(self.current_time / self.step_duration)
+
+        # Switch support foot at the end of each step
+        if current_step > self.step_count:
+            self.left_support = not self.left_support
+            self.step_count = current_step
+
+        # Generate trajectories
+        com_pos = self.get_current_com_position()
+        left_foot_pos, right_foot_pos = self.get_current_foot_positions(step_phase)
+
+        # Calculate required joint angles
+        left_joints, right_joints = self.calculate_joint_angles(com_pos, left_foot_pos, right_foot_pos)
+
+        return {
+            'com_position': com_pos,
+            'left_foot_position': left_foot_pos,
+            'right_foot_position': right_foot_pos,
+            'left_leg_joints': left_joints,
+            'right_leg_joints': right_joints,
+            'support_foot': 'left' if self.left_support else 'right'
+        }
+
+    def get_current_com_position(self):
+        """
+        Get current CoM position based on walking time
+        """
+        step_num = int(self.current_time / self.step_duration)
+        phase_in_step = (self.current_time % self.step_duration) / self.step_duration
+
+        # X position: forward progression
+        x_com = step_num * self.step_length + phase_in_step * self.step_length
+
+        # Y position: lateral balance
+        if self.left_support:
+            y_com = -0.1 + 0.2 * np.sin(np.pi * phase_in_step)  # Shift weight to right foot
+        else:
+            y_com = 0.1 - 0.2 * np.sin(np.pi * phase_in_step)   # Shift weight to left foot
+
+        # Z position: slight variation for natural movement
+        z_com = self.com_height + 0.01 * np.sin(2 * np.pi * phase_in_step)
+
+        return np.array([x_com, y_com, z_com])
+
+    def get_current_foot_positions(self, phase_in_step):
+        """
+        Get current positions of both feet
+        """
+        step_num = int(self.current_time / self.step_duration)
+
+        # Support foot remains relatively fixed
+        if self.left_support:
+            left_foot_x = step_num * self.step_length
+            right_foot_x = (step_num - 1) * self.step_length  # Previous step position
+        else:
+            right_foot_x = step_num * self.step_length
+            left_foot_x = (step_num - 1) * self.step_length  # Previous step position
+
+        # Y positions: alternate sides for balance
+        left_foot_y = -0.1 if self.left_support else 0.1
+        right_foot_y = 0.1 if self.right_support else -0.1
+
+        # Z positions: support foot on ground, swing foot following trajectory
+        if self.left_support:
+            left_foot_z = 0.0
+            # Right foot is swinging
+            right_foot_z = self.generate_foot_trajectory(
+                np.array([right_foot_x, right_foot_y, 0]),
+                np.array([right_foot_x, right_foot_y, 0]),
+                phase_in_step
+            )[2]
+        else:
+            right_foot_z = 0.0
+            # Left foot is swinging
+            left_foot_z = self.generate_foot_trajectory(
+                np.array([left_foot_x, left_foot_y, 0]),
+                np.array([left_foot_x, left_foot_y, 0]),
+                phase_in_step
+            )[2]
+
+        left_foot_pos = np.array([left_foot_x, left_foot_y, left_foot_z])
+        right_foot_pos = np.array([right_foot_x, right_foot_y, right_foot_z])
+
+        return left_foot_pos, right_foot_pos
+
+    @property
+    def right_support(self):
+        return not self.left_support
+
+# Example usage
+gait_gen = WalkingGaitGenerator(com_height=0.85, step_length=0.3, step_duration=0.8)
+
+# Simulate walking for a few steps
+walking_data = []
+for t in np.arange(0, 3, 0.01):  # 3 seconds of walking
+    step_data = gait_gen.update(0.01)
+    step_data['time'] = t
+    walking_data.append(step_data)
+
+print(f"Generated walking data for {len(walking_data)} time steps")
+print(f"Final CoM position: {walking_data[-1]['com_position']}")
+print(f"Final support foot: {walking_data[-1]['support_foot']}")
+```
+
+### Balance control
+
+Balance control in humanoid robots is critical for stable locomotion and requires sophisticated control algorithms that can respond to disturbances in real-time. Common approaches include feedback control based on sensor data, predictive control using models like the inverted pendulum, and learning-based approaches.
+
+```python
+import numpy as np
+from scipy import signal
+
+class BalanceController:
+    def __init__(self, robot_mass=75.0, com_height=0.85):
+        self.robot_mass = robot_mass
+        self.com_height = com_height
+        self.gravity = 9.81
+
+        # State estimation
+        self.com_pos = np.zeros(3)  # Center of mass position
+        self.com_vel = np.zeros(3)  # Center of mass velocity
+        self.com_acc = np.zeros(3)  # Center of mass acceleration
+
+        # Sensor fusion parameters
+        self.imu_orientation = np.zeros(4)  # Quaternion [w, x, y, z]
+        self.foot_forces = {'left': np.zeros(3), 'right': np.zeros(3)}
+        self.foot_positions = {'left': np.zeros(3), 'right': np.zeros(3)}
+
+        # Control parameters
+        self.zmp_reference = np.zeros(2)  # Desired ZMP position
+        self.com_reference = np.zeros(3)  # Desired CoM position
+
+        # PID controllers for different balance tasks
+        self.com_x_controller = PIDController(kp=10.0, ki=1.0, kd=2.0)
+        self.com_y_controller = PIDController(kp=10.0, ki=1.0, kd=2.0)
+        self.ankle_controller = PIDController(kp=5.0, ki=0.5, kd=1.0)
+
+        # Filter parameters for sensor data
+        self.cutoff_freq = 10.0  # Hz
+        self.filter_initialized = False
+
+        # Balance control gains
+        self.balance_gains = {
+            'com_x': 800.0,
+            'com_y': 800.0,
+            'com_z': 1000.0,
+            'orientation': 100.0
+        }
+
+    def update_sensors(self, imu_data, foot_force_data, joint_positions, joint_velocities):
+        """
+        Update sensor data from robot
+        """
+        # Update IMU data (simplified)
+        self.imu_orientation = imu_data.get('orientation', self.imu_orientation)
+        angular_velocity = imu_data.get('angular_velocity', np.zeros(3))
+
+        # Update foot force sensors
+        self.foot_forces['left'] = foot_force_data.get('left', np.zeros(3))
+        self.foot_forces['right'] = foot_force_data.get('right', np.zeros(3))
+
+        # Estimate CoM position from joint positions (simplified)
+        self.com_pos = self.estimate_com_position(joint_positions)
+
+        # Estimate CoM velocity from joint velocities (simplified)
+        self.com_vel = self.estimate_com_velocity(joint_velocities)
+
+    def estimate_com_position(self, joint_positions):
+        """
+        Estimate center of mass position from joint positions
+        This is a simplified implementation
+        """
+        # In a real implementation, this would use a full kinematic model
+        # and anthropometric data to compute the CoM
+        return np.array([0.0, 0.0, self.com_height])
+
+    def estimate_com_velocity(self, joint_velocities):
+        """
+        Estimate center of mass velocity from joint velocities
+        """
+        # Simplified estimation
+        return np.array([0.0, 0.0, 0.0])
+
+    def calculate_balance_control(self, dt):
+        """
+        Calculate balance control commands
+        """
+        # Calculate current ZMP from CoM position and acceleration
+        current_zmp = self.calculate_zmp(self.com_pos, self.com_acc)
+
+        # Calculate ZMP error
+        zmp_error = self.zmp_reference - current_zmp
+
+        # Calculate CoM error
+        com_error = self.com_reference - self.com_pos
+
+        # PID control for CoM position
+        com_control_x = self.com_x_controller.update(com_error[0], dt)
+        com_control_y = self.com_y_controller.update(com_error[1], dt)
+
+        # Combine control actions
+        total_control = np.zeros(3)
+        total_control[0] = com_control_x
+        total_control[1] = com_control_y
+        total_control[2] = self.balance_gains['com_z'] * com_error[2]
+
+        # Calculate required ankle torques for balance
+        ankle_torques = self.calculate_ankle_control(zmp_error)
+
+        return {
+            'com_control': total_control,
+            'ankle_torques': ankle_torques,
+            'zmp_error': zmp_error,
+            'com_error': com_error
+        }
+
+    def calculate_zmp(self, com_pos, com_acc):
+        """
+        Calculate Zero Moment Point from CoM position and acceleration
+        """
+        x_com, y_com, z_com = com_pos
+        x_acc, y_acc, z_acc = com_acc
+
+        zmp_x = x_com - (self.com_height * x_acc) / self.gravity
+        zmp_y = y_com - (self.com_height * y_acc) / self.gravity
+
+        return np.array([zmp_x, zmp_y])
+
+    def calculate_ankle_control(self, zmp_error):
+        """
+        Calculate ankle control torques based on ZMP error
+        """
+        # Simplified ankle control
+        # In reality, this would involve more complex inverse dynamics
+        ankle_torques = {
+            'left': np.zeros(3),  # [roll, pitch, yaw]
+            'right': np.zeros(3)
+        }
+
+        # Use ZMP error to calculate required ankle adjustments
+        # This is a simplified model
+        ankle_torques['left'][1] = -self.balance_gains['orientation'] * zmp_error[0] * 0.5  # pitch
+        ankle_torques['left'][0] = -self.balance_gains['orientation'] * zmp_error[1] * 0.5  # roll
+
+        ankle_torques['right'][1] = -self.balance_gains['orientation'] * zmp_error[0] * 0.5  # pitch
+        ankle_torques['right'][0] = -self.balance_gains['orientation'] * zmp_error[1] * 0.5  # roll
+
+        return ankle_torques
+
+    def adjust_balance_for_external_force(self, force_vector, force_position):
+        """
+        Adjust balance control in response to external forces
+        """
+        # Calculate the effect of external force on CoM
+        # F = ma, so a = F/m
+        com_acceleration = force_vector / self.robot_mass
+
+        # Update internal model
+        self.com_acc += com_acceleration
+
+        # Adjust reference trajectories to compensate
+        self.zmp_reference[0] -= (self.com_height * force_vector[0]) / (self.gravity * self.robot_mass)
+        self.zmp_reference[1] -= (self.com_height * force_vector[1]) / (self.gravity * self.robot_mass)
+
+class PIDController:
+    def __init__(self, kp=1.0, ki=0.0, kd=0.0):
+        self.kp = kp
+        self.ki = ki
+        self.kd = kd
+        self.previous_error = 0.0
+        self.integral = 0.0
+
+    def update(self, error, dt):
+        if dt <= 0.0:
+            return 0.0
+
+        self.integral += error * dt
+        derivative = (error - self.previous_error) / dt
+
+        output = (self.kp * error) + (self.ki * self.integral) + (self.kd * derivative)
+
+        self.previous_error = error
+
+        return output
+
+# Example usage
+balance_ctrl = BalanceController(robot_mass=80.0, com_height=0.85)
+
+# Simulate sensor data
+sample_imu = {'orientation': [1, 0, 0, 0], 'angular_velocity': [0.01, -0.02, 0.005]}
+sample_forces = {'left': [100, 5, 10], 'right': [300, -8, 15]}
+sample_joints = {'hip_pitch': 0.1, 'knee_pitch': 0.2, 'ankle_pitch': -0.05}
+sample_velocities = {'hip_pitch': 0.01, 'knee_pitch': 0.02, 'ankle_pitch': -0.01}
+
+# Update sensors
+balance_ctrl.update_sensors(sample_imu, sample_forces, sample_joints, sample_velocities)
+
+# Calculate balance control
+dt = 0.01  # 100 Hz control loop
+control_output = balance_ctrl.calculate_balance_control(dt)
+
+print(f"Balance control output:")
+print(f"  CoM control: {control_output['com_control']}")
+print(f"  Ankle torques: {control_output['ankle_torques']}")
+print(f"  ZMP error: {control_output['zmp_error']}")
+print(f"  CoM error: {control_output['com_error']}")
+```
+
+This chapter continues with additional sections on humanoid development...
+
+## Manipulation and grasping (2,000 words)
+
+### Grasp Planning and Execution
+
+Grasp planning for humanoid robots involves determining stable and effective ways to grasp objects using the robot's hands. This requires understanding object properties, hand kinematics, and the forces required for stable grasping.
+
+### Multi-Modal Interaction (1,000 words)
+
+### Natural interaction design
+
+Natural interaction design for humanoid robots focuses on creating interfaces and behaviors that feel intuitive to humans. This includes gesture recognition, speech interaction, and social behaviors that follow human norms.

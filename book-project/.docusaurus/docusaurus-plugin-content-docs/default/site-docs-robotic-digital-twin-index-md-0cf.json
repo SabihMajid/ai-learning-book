@@ -1,0 +1,28 @@
+{
+  "id": "robotic-digital-twin/index",
+  "title": "Module 2: The Digital Twin (Gazebo & Unity)",
+  "description": "Introduction to Digital Twins in Robotics",
+  "source": "@site/docs/robotic-digital-twin/index.md",
+  "sourceDirName": "robotic-digital-twin",
+  "slug": "/robotic-digital-twin/",
+  "permalink": "/docs/robotic-digital-twin/",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Sabhi-Irfan/robotics-book/docs/robotic-digital-twin/index.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 3,
+  "frontMatter": {
+    "title": "Module 2: The Digital Twin (Gazebo & Unity)",
+    "sidebar_position": 3
+  },
+  "sidebar": "tutorialSidebar",
+  "previous": {
+    "title": "Module 1: Introduction to Humanoid Robotics",
+    "permalink": "/docs/physical-ai/introduction"
+  },
+  "next": {
+    "title": "Module 3: Locomotion and Control",
+    "permalink": "/docs/physical-ai/locomotion"
+  }
+}

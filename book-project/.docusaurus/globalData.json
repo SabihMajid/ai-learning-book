@@ -1,0 +1,103 @@
+{
+  "docusaurus-plugin-content-docs": {
+    "default": {
+      "path": "/docs",
+      "versions": [
+        {
+          "name": "current",
+          "label": "Next",
+          "isLast": true,
+          "path": "/docs",
+          "mainDocId": "intro/introduction",
+          "docs": [
+            {
+              "id": "beginner/basic-concepts",
+              "path": "/docs/beginner/basic-concepts",
+              "sidebar": "tutorialSidebar"
+            },
+            {
+              "id": "beginner/message-types",
+              "path": "/docs/beginner/message-types",
+              "sidebar": "tutorialSidebar"
+            },
+            {
+              "id": "beginner/nodes-topics",
+              "path": "/docs/beginner/nodes-topics",
+              "sidebar": "tutorialSidebar"
+            },
+            {
+              "id": "beginner/parameters",
+              "path": "/docs/beginner/parameters",
+              "sidebar": "tutorialSidebar"
+            },
+            {
+              "id": "beginner/ros2-basics-urdu",
+              "path": "/docs/beginner/ros2-basics-urdu",
+              "sidebar": "tutorialSidebar"
+            },
+            {
+              "id": "beginner/services-actions",
+              "path": "/docs/beginner/services-actions",
+              "sidebar": "tutorialSidebar"
+            },
+            {
+              "id": "intermediate/intermediate-patterns",
+              "path": "/docs/intermediate/intermediate-patterns",
+              "sidebar": "tutorialSidebar"
+            },
+            {
+              "id": "intro/getting-started-urdu",
+              "path": "/docs/intro/getting-started-urdu",
+              "sidebar": "tutorialSidebar"
+            },
+            {
+              "id": "intro/introduction",
+              "path": "/docs/intro/introduction",
+              "sidebar": "tutorialSidebar"
+            },
+            {
+              "id": "intro/multilingual-concepts",
+              "path": "/docs/intro/multilingual-concepts",
+              "sidebar": "tutorialSidebar"
+            },
+            {
+              "id": "physical-ai/introduction",
+              "path": "/docs/physical-ai/introduction",
+              "sidebar": "tutorialSidebar"
+            },
+            {
+              "id": "physical-ai/locomotion",
+              "path": "/docs/physical-ai/locomotion",
+              "sidebar": "tutorialSidebar"
+            },
+            {
+              "id": "robotic-digital-twin/index",
+              "path": "/docs/robotic-digital-twin/",
+              "sidebar": "tutorialSidebar"
+            },
+            {
+              "id": "tutorials/navigation-tutorial",
+              "path": "/docs/tutorials/navigation-tutorial",
+              "sidebar": "tutorialSidebar"
+            },
+            {
+              "id": "tutorials/publisher-tutorial",
+              "path": "/docs/tutorials/publisher-tutorial",
+              "sidebar": "tutorialSidebar"
+            }
+          ],
+          "draftIds": [],
+          "sidebars": {
+            "tutorialSidebar": {
+              "link": {
+                "path": "/docs/intro/introduction",
+                "label": "intro/introduction"
+              }
+            }
+          }
+        }
+      ],
+      "breadcrumbs": true
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "intro/multilingual-concepts",
+  "title": "Multilingual Robotics Concepts",
+  "description": "This page demonstrates how robotics concepts can be explained in multiple languages, starting with English and Urdu.",
+  "source": "@site/docs/intro/02-multilingual-concepts.mdx",
+  "sourceDirName": "intro",
+  "slug": "/intro/multilingual-concepts",
+  "permalink": "/docs/intro/multilingual-concepts",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Sabhi-Irfan/robotics-book/docs/intro/02-multilingual-concepts.mdx",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 4,
+  "frontMatter": {
+    "sidebar_position": 4,
+    "title": "Multilingual Robotics Concepts"
+  },
+  "sidebar": "tutorialSidebar",
+  "previous": {
+    "title": "Introduction to Robotics with ROS2",
+    "permalink": "/docs/intro/introduction"
+  },
+  "next": {
+    "title": "شروع کریں - اردو",
+    "permalink": "/docs/intro/getting-started-urdu"
+  }
+}

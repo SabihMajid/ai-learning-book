@@ -1,0 +1,22 @@
+{
+  "version.label": {
+    "message": "Next",
+    "description": "The label for version current"
+  },
+  "sidebar.tutorialSidebar.category.Introduction": {
+    "message": "Introduction",
+    "description": "The label for category 'Introduction' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Beginner Tutorials": {
+    "message": "Beginner Tutorials",
+    "description": "The label for category 'Beginner Tutorials' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Intermediate Tutorials": {
+    "message": "Intermediate Tutorials",
+    "description": "The label for category 'Intermediate Tutorials' in sidebar 'tutorialSidebar'"
+  },
+  "sidebar.tutorialSidebar.category.Practical Tutorials": {
+    "message": "Practical Tutorials",
+    "description": "The label for category 'Practical Tutorials' in sidebar 'tutorialSidebar'"
+  }
+}

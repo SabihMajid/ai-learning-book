@@ -1,0 +1,133 @@
+---
+sidebar_position: 2
+title: Understanding Robot Navigation
+---
+
+# Understanding Robot Navigation
+
+Robot navigation is the process by which a robot determines how to move from one location to another in its environment. This concept varies in complexity depending on your experience level.
+
+import PersonaAwareContent from '@site/src/components/PersonaAwareContent';
+
+<PersonaAwareContent defaultLevel="beginner">
+  <div level="beginner">
+
+  ## Beginner: Basic Navigation Concepts
+
+  Robot navigation can be thought of as similar to how you might navigate through a familiar building. The robot needs to:
+
+  - **Know where it is** (localization)
+  - **Know where it wants to go** (goal setting)
+  - **Find a path** (path planning)
+  - **Move safely** (motion control)
+
+  Think of it like using a map on your phone. The GPS shows you where you are, the app calculates a route to your destination, and it guides you turn-by-turn to get there.
+
+  ### Simple Example
+
+  The most basic form of robot navigation is moving forward until the robot detects an obstacle, then turning to avoid it. This is called "obstacle avoidance" and doesn't require complex maps or planning.
+
+  ```python
+  # Simple obstacle avoidance pseudocode
+  while not reached_goal:
+      if obstacle_detected:
+          turn_away_from_obstacle()
+      else:
+          move_forward()
+  ```
+
+  </div>
+
+  <div level="intermediate">
+
+  ## Intermediate: Navigation Stack Components
+
+  The ROS navigation stack consists of several key components that work together:
+
+  - **Global Planner**: Creates an initial path from start to goal using a static map
+  - **Local Planner**: Creates short-term trajectories to follow the global path while avoiding obstacles
+  - **Costmap**: Represents obstacles and space costs for navigation planning
+  - **Transform System (TF)**: Maintains relationships between coordinate frames
+
+  ### Configuration Parameters
+
+  The navigation stack uses several important parameters:
+
+  ```yaml
+  # Global planner parameters
+  global_costmap:
+    global_frame: map
+    robot_base_frame: base_link
+    update_frequency: 1.0
+    static_map: true
+
+  # Local planner parameters
+  local_costmap:
+    global_frame: odom
+    robot_base_frame: base_link
+    update_frequency: 5.0
+    publish_frequency: 2.0
+  ```
+
+  ### Common Navigation Algorithms
+
+  - **Dijkstra's Algorithm**: Finds shortest path but can be slow
+  - **A* Algorithm**: More efficient than Dijkstra with good heuristic
+  - **Dynamic Window Approach (DWA)**: Used in local planning for trajectory optimization
+  - **Vector Field Histogram (VFH)**: Popular for obstacle avoidance
+
+  </div>
+
+  <div level="advanced">
+
+  ## Advanced: Navigation in Complex Environments
+
+  In advanced robotics applications, navigation must handle:
+
+  - **Dynamic environments** with moving obstacles (people, other robots)
+  - **Multi-floor navigation** with elevator/escalator handling
+  - **Constrained spaces** like narrow corridors
+  - **Cooperative navigation** with other robots
+  - **Long-term autonomy** with drift correction
+
+  ### Advanced Techniques
+
+  **Topological Navigation**:
+  Instead of metric coordinates, robots use a graph of connected locations:
+  ```python
+  class TopologicalMap:
+      def __init__(self):
+          self.nodes = {}  # {location_id: Pose}
+          self.edges = {}  # {location_id: [connected_locations]}
+  ```
+
+  **SLAM Integration**:
+  Combining navigation with real-time mapping for unknown environments:
+
+  ```cpp
+  // Pseudocode for SLAM navigation integration
+  while (running) {
+      sensor_data = get_sensor_data();
+      updated_map = update_map_with_sensor_data(sensor_data);
+      updated_pose = update_robot_pose_with_slam(sensor_data);
+      global_path = plan_path_with_map(updated_map, goal_pose);
+      local_trajectory = execute_local_planning(global_path, updated_map);
+      execute_trajectory(local_trajectory);
+  }
+  ```
+
+  **Learning-based Navigation**:
+  Using machine learning to improve navigation behavior:
+
+  - Deep Reinforcement Learning for environment-specific behaviors
+  - Imitation Learning from human demonstrations
+  - Transfer Learning to adapt to new environments
+
+  </div>
+</PersonaAwareContent>
+
+## Summary
+
+Robot navigation is a rich field that encompasses techniques from simple obstacle avoidance to machine learning-based approaches. The complexity varies significantly based on your application requirements and environment constraints.
+
+Choose the appropriate level based on your current understanding and project needs. As you progress, you can expand to more sophisticated approaches.

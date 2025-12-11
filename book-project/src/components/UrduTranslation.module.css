@@ -1,0 +1,49 @@
+.urduContainer {
+  margin: 20px 0;
+  padding: 20px;
+  border: 2px solid #2196f3;
+  border-radius: 8px;
+  background-color: #f8f9fa;
+  direction: rtl; /* Right-to-left for Urdu text */
+  text-align: right;
+}
+
+.urduHeader {
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #2196f3;
+}
+
+.urduTitle {
+  color: #2196f3;
+  margin: 0;
+  font-size: 1.2em;
+}
+
+.note {
+  color: #666;
+  font-size: 0.9em;
+  margin: 5px 0 0 0;
+  font-style: italic;
+}
+
+.urduContent {
+  font-size: 1.1em;
+  line-height: 1.8;
+}
+
+/* For English content inside Urdu block */
+.urduContainer :global(.english-inline) {
+  direction: ltr;
+  text-align: left;
+  display: inline;
+  font-size: 0.9em;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .urduContainer {
+    padding: 15px;
+    font-size: 1em;
+  }
+}

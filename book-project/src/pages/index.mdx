@@ -1,0 +1,61 @@
+import Head from '@docusaurus/Head';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+import Layout from '@theme/Layout';
+import Link from '@docusaurus/Link';
+import Navbar from '@site/src/components/Navbar';
+import ChapterPage from '@site/src/components/ChapterPage';
+import TranslatorButton from '@site/src/components/TranslatorButton';
+import PersonalizeButton from '@site/src/components/PersonalizeButton';
+import RAGChatWidget from '@site/src/components/RAGChatWidget';
+import Admonition from '@site/src/components/Admonition';
+import { ThemeProvider } from '@site/src/contexts/ThemeContext';
+
+export default function Home() {
+  const {siteConfig} = useDocusaurusContext();
+  return (
+    <ThemeProvider>
+      <Layout
+        title={`AI-Native Robotics Textbook`}
+        description="Futuristic academic interface for an AI-native robotics textbook">
+        <Head>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+          <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+          <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+        </Head>
+        <div className="charcoal-bg min-h-screen animate-fade-in-up">
+          <Navbar />
+          <ChapterPage />
+          <RAGChatWidget />
+
+          {/* Top-right corner buttons */}
+          <div className="fixed top-4 right-4 z-50 flex space-x-3">
+            <Link
+              to="/interface"
+              className="bg-accent-green-600 hover:bg-accent-green-700 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-300 text-sm">
+              Open Interface
+            </Link>
+            <TranslatorButton />
+            <PersonalizeButton />
+          </div>
+
+          {/* Welcome message with admonitions */}
+          <div className="fixed bottom-24 right-6 max-w-xs bg-charcoal-800/90 backdrop-blur-sm rounded-lg p-4 border border-charcoal-700 shadow-lg z-40 hidden lg:block">
+            <h3 className="font-bold text-accent-green-400 mb-2 flex items-center">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+              </svg>
+              Welcome to RoboText AI
+            </h3>
+            <Admonition type="tip">
+              <p>Switch between different learning modes using the buttons in the top navigation bar.</p>
+            </Admonition>
+            <Admonition type="note">
+              <p>Interactive quizzes help reinforce learning concepts in Student Mode.</p>
+            </Admonition>
+          </div>
+        </div>
+      </Layout>
+    </ThemeProvider>
+  );
+}

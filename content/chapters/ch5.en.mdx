@@ -1,0 +1,607 @@
+---
+title: "AI-Powered Computer Vision for Robotics"
+subtitle: "Machine learning and deep learning techniques for robotic visual perception"
+---
+
+# AI-Powered Computer Vision for Robotics
+
+Computer vision powered by artificial intelligence is a crucial component of modern robotics, enabling robots to perceive, understand, and intelligently interpret visual information from the world around them. This chapter explores AI-driven computer vision techniques tailored for robotic applications, including traditional methods enhanced with machine learning and modern deep learning approaches.
+
+## Introduction to AI in Computer Vision
+
+AI has revolutionized computer vision by enabling robots to learn from data rather than relying solely on hand-crafted algorithms. Modern robotic vision systems combine traditional computer vision with machine learning techniques to achieve superior performance in real-world environments.
+
+### Traditional vs. AI-Based Vision
+
+Traditional computer vision relies on hand-designed features and algorithms, while AI-based vision learns features automatically from data:
+
+```python
+import cv2
+import numpy as np
+from sklearn.ensemble import RandomForestClassifier
+
+class VisionSystemComparison:
+    def __init__(self):
+        self.traditional_features = ['edges', 'corners', 'blobs']
+        self.ml_classifier = RandomForestClassifier()
+
+    def traditional_approach(self, image):
+        """Traditional computer vision approach"""
+        # Detect edges using Canny edge detector
+        edges = cv2.Canny(image, 100, 200)
+
+        # Detect corners using Harris corner detector
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if len(image.shape) > 2 else image
+        corners = cv2.cornerHarris(gray, 2, 3, 0.04)
+
+        return edges, corners
+
+    def ai_enhanced_approach(self, image):
+        """AI-enhanced approach with learning capability"""
+        # Extract features that can be used for training
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if len(image.shape) > 2 else image
+
+        # Use traditional features as input to ML model
+        edges = cv2.Canny(gray, 100, 200)
+        corners = cv2.cornerHarris(gray, 2, 3, 0.04)
+
+        # Additional AI-enhanced features could be learned patterns
+        features = np.array([edges.mean(), corners.max(), gray.var()]).reshape(1, -1)
+
+        return edges, corners, features
+
+# Example usage
+vision_system = VisionSystemComparison()
+# image = cv2.imread('robot_camera_view.jpg')
+# edges, corners = vision_system.traditional_approach(image)
+# edges_ai, corners_ai, features = vision_system.ai_enhanced_approach(image)
+```
+
+## Image Acquisition and Preprocessing with AI Enhancement
+
+Robots use various types of cameras to acquire visual information, with AI algorithms enhancing the preprocessing pipeline:
+
+- **Monocular cameras** (single lens) - enhanced with monocular depth estimation AI models
+- **Stereo cameras** (two lenses for depth perception) - AI can improve depth accuracy
+- **RGB-D cameras** (color + depth information) - AI can enhance depth maps
+- **Thermal cameras** - AI for object classification in low-visibility conditions
+- **Event-based cameras** - AI for processing asynchronous visual events
+
+### AI-Enhanced Preprocessing Pipeline
+
+```python
+import cv2
+import numpy as np
+
+class AIEnhancedPreprocessing:
+    def __init__(self):
+        self.noise_threshold = 50
+        self.adaptive_params = {
+            'gaussian_blur_kernel': (5, 5),
+            'morph_kernel': cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+        }
+
+    def preprocess_image(self, image):
+        """AI-enhanced preprocessing pipeline"""
+        # Step 1: Noise reduction
+        denoised = cv2.fastNlMeansDenoisingColored(image, None, 10, 10, 7, 21)
+
+        # Step 2: Contrast enhancement using CLAHE (AI-adaptable)
+        lab = cv2.cvtColor(denoised, cv2.COLOR_BGR2LAB)
+        l, a, b = cv2.split(lab)
+        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8,8))
+        l = clahe.apply(l)
+        enhanced = cv2.merge([l, a, b])
+        enhanced = cv2.cvtColor(enhanced, cv2.COLOR_LAB2BGR)
+
+        # Step 3: Adaptive thresholding based on scene complexity
+        gray = cv2.cvtColor(enhanced, cv2.COLOR_BGR2GRAY)
+        adaptive_thresh = cv2.adaptiveThreshold(
+            gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 11, 2
+        )
+
+        return enhanced, adaptive_thresh
+
+# Example usage
+preprocessor = AIEnhancedPreprocessing()
+# original_image = cv2.imread('robot_view.jpg')
+# enhanced_img, thresholded = preprocessor.preprocess_image(original_image)
+```
+
+## Feature Detection and Matching with Machine Learning
+
+Modern feature detection combines classical algorithms with machine learning for improved robustness:
+
+```python
+import cv2
+import numpy as np
+from sklearn.ensemble import RandomForestRegressor
+
+class MLFeatureDetector:
+    def __init__(self):
+        self.sift = cv2.SIFT_create()
+        self.ml_model = RandomForestRegressor(n_estimators=50)
+        self.is_trained = False
+
+    def detect_and_evaluate_features(self, image):
+        """Detect features and use ML to evaluate their quality"""
+        # Detect keypoints and compute descriptors using traditional method
+        keypoints, descriptors = self.sift.detectAndCompute(image, None)
+
+        if descriptors is None:
+            return [], []
+
+        # Evaluate feature quality using learned model
+        feature_quality_scores = self._evaluate_features_ml(descriptors)
+
+        # Filter features based on quality
+        high_quality_features = []
+        high_quality_descriptors = []
+
+        for i, (kp, desc, score) in enumerate(zip(keypoints, descriptors, feature_quality_scores)):
+            if score > 0.5:  # Quality threshold
+                high_quality_features.append(kp)
+                high_quality_descriptors.append(desc)
+
+        return high_quality_features, np.array(high_quality_descriptors)
+
+    def _evaluate_features_ml(self, descriptors):
+        """Use machine learning to evaluate feature quality"""
+        if not self.is_trained:
+            # Simulate training data - in practice, this would come from labeled examples
+            n_samples = min(100, len(descriptors)) if len(descriptors) > 0 else 0
+            if n_samples > 0:
+                # Train on first n_samples
+                X_train = descriptors[:n_samples] if len(descriptors) > n_samples else descriptors
+                y_train = np.random.rand(len(X_train))  # Simulated quality scores
+                self.ml_model.fit(X_train, y_train)
+                self.is_trained = True
+
+        if self.is_trained and len(descriptors) > 0:
+            return self.ml_model.predict(descriptors)
+        else:
+            return np.ones(len(descriptors)) if len(descriptors) > 0 else []
+
+def match_features_ml(desc1, desc2):
+    """AI-enhanced feature matching"""
+    # Create FLANN matcher (more efficient for large datasets)
+    FLANN_INDEX_KDTREE = 1
+    index_params = dict(algorithm=FLANN_INDEX_KDTREE, trees=5)
+    search_params = dict(checks=50)
+    flann = cv2.FlannBasedMatcher(index_params, search_params)
+
+    matches = flann.knnMatch(desc1, desc2, k=2)
+
+    # Apply ratio test and additional filtering
+    good_matches = []
+    for match_pair in matches:
+        if len(match_pair) == 2:
+            m, n = match_pair
+            if m.distance < 0.7 * n.distance:  # Tighter ratio test
+                good_matches.append(m)
+
+    return good_matches
+```
+
+## Deep Learning for Object Detection
+
+Modern object detection in robotics is dominated by deep learning approaches that provide superior accuracy:
+
+### YOLO-based Object Detection for Robotics
+
+```python
+import torch
+import torchvision
+from torchvision import transforms
+import numpy as np
+import cv2
+
+class YOLOBasedDetector:
+    def __init__(self, confidence_threshold=0.5):
+        # Using torchvision's pre-trained model as an example
+        # In practice, you might load a YOLO model specifically
+        self.model = torchvision.models.detection.fasterrcnn_resnet50_fpn(pretrained=True)
+        self.model.eval()
+        self.confidence_threshold = confidence_threshold
+        self.transform = transforms.Compose([
+            transforms.ToTensor(),
+        ])
+
+        # COCO dataset class names (common in robotics)
+        self.class_names = [
+            '__background__', 'person', 'bicycle', 'car', 'motorcycle',
+            'airplane', 'bus', 'train', 'truck', 'boat', 'traffic light',
+            'fire hydrant', 'stop sign', 'parking meter', 'bench', 'bird',
+            'cat', 'dog', 'horse', 'sheep', 'cow', 'elephant', 'bear',
+            'zebra', 'giraffe', 'backpack', 'umbrella', 'handbag', 'tie',
+            'suitcase', 'frisbee', 'skis', 'snowboard', 'sports ball',
+            'kite', 'baseball bat', 'baseball glove', 'skateboard',
+            'surfboard', 'tennis racket', 'bottle', 'wine glass', 'cup',
+            'fork', 'knife', 'spoon', 'bowl', 'banana', 'apple',
+            'sandwich', 'orange', 'broccoli', 'carrot', 'hot dog', 'pizza',
+            'donut', 'cake', 'chair', 'couch', 'potted plant', 'bed',
+            'dining table', 'toilet', 'tv', 'laptop', 'mouse', 'remote',
+            'keyboard', 'cell phone', 'microwave', 'oven', 'toaster',
+            'sink', 'refrigerator', 'book', 'clock', 'vase', 'scissors',
+            'teddy bear', 'hair drier', 'toothbrush'
+        ]
+
+    def detect_objects(self, image):
+        """Detect objects using deep learning model"""
+        # Preprocess image
+        image_tensor = self.transform(image).unsqueeze(0)
+
+        # Run detection
+        with torch.no_grad():
+            predictions = self.model(image_tensor)
+
+        # Extract results above confidence threshold
+        boxes = predictions[0]['boxes'].numpy()
+        labels = predictions[0]['labels'].numpy()
+        scores = predictions[0]['scores'].numpy()
+
+        # Filter based on confidence
+        valid_indices = scores >= self.confidence_threshold
+
+        detected_objects = []
+        for i in valid_indices.nonzero()[0]:
+            obj = {
+                'class': self.class_names[labels[i]],
+                'bbox': boxes[i],  # [x1, y1, x2, y2]
+                'confidence': scores[i]
+            }
+            detected_objects.append(obj)
+
+        return detected_objects
+
+# Example usage
+# detector = YOLOBasedDetector()
+# image = cv2.imread('robot_view.jpg')
+# image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+# detected_objects = detector.detect_objects(image_rgb)
+#
+# for obj in detected_objects:
+#     print(f"Detected {obj['class']} with confidence {obj['confidence']:.2f}")
+```
+
+## Semantic Segmentation for Scene Understanding
+
+Semantic segmentation provides pixel-level understanding of scenes, crucial for robot navigation and manipulation:
+
+```python
+import torch
+import torchvision.transforms as T
+import numpy as np
+
+class SemanticSegmentation:
+    def __init__(self):
+        # Using a pre-trained segmentation model
+        self.model = torchvision.models.segmentation.deeplabv3_resnet50(pretrained=True)
+        self.model.eval()
+        self.transform = T.Compose([
+            T.ToPILImage(),
+            T.Resize(520),
+            T.ToTensor(),
+            T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+        ])
+
+        # COCO class names
+        self.class_names = [
+            'background', 'aeroplane', 'bicycle', 'bird', 'boat', 'bottle',
+            'bus', 'car', 'cat', 'chair', 'cow', 'diningtable', 'dog',
+            'horse', 'motorbike', 'person', 'pottedplant', 'sheep', 'sofa',
+            'train', 'tvmonitor'
+        ]
+
+    def segment_scene(self, image):
+        """Segment the scene into semantic classes"""
+        original_size = image.shape[:2]
+
+        # Preprocess
+        input_tensor = self.transform(image).unsqueeze(0)
+
+        # Run segmentation
+        with torch.no_grad():
+            output = self.model(input_tensor)['out'][0]
+            normalized_masks = output.softmax(dim=0)
+
+        # Get predicted class for each pixel
+        predictions = normalized_masks.argmax(0).cpu().numpy()
+
+        # Resize back to original size
+        import cv2
+        predictions = cv2.resize(predictions.astype(np.uint8),
+                                (original_size[1], original_size[0]),
+                                interpolation=cv2.INTER_NEAREST)
+
+        return predictions
+
+# Example usage
+# segmenter = SemanticSegmentation()
+# image = cv2.imread('robot_view.jpg')
+# segmentation = segmenter.segment_scene(image)
+```
+
+## Visual SLAM with AI Enhancement
+
+Modern Visual SLAM systems incorporate AI to improve robustness and accuracy:
+
+### AI-Enhanced SLAM with Loop Closure Detection
+
+```python
+import numpy as np
+from sklearn.cluster import MiniBatchKMeans
+from sklearn.ensemble import IsolationForest
+
+class AIVisualSLAM:
+    def __init__(self):
+        self.position = np.array([0.0, 0.0, 0.0])  # x, y, theta
+        self.map_points = []  # 3D map points
+        self.keyframes = []   # Keyframe poses
+        self.vocabulary_tree = None  # For place recognition
+        self.loop_closure_detector = IsolationForest(contamination=0.1)
+        self.is_training_loop_detector = True
+        self.loop_features = []
+
+    def process_frame(self, image_features, camera_pose_change):
+        """Process a new frame with AI enhancements"""
+        # Update position based on camera motion
+        self.position += camera_pose_change
+
+        # Store keyframe if significant change
+        if self._is_keyframe_significant(camera_pose_change):
+            keyframe = {
+                'position': self.position.copy(),
+                'features': image_features,
+                'timestamp': len(self.keyframes)
+            }
+            self.keyframes.append(keyframe)
+
+            # Train loop closure detector if in training mode
+            if self.is_training_loop_detector:
+                self.loop_features.append(image_features.flatten())
+
+                if len(self.loop_features) > 50:  # Enough data to train
+                    self.loop_closure_detector.fit(self.loop_features)
+                    self.is_training_loop_detector = False
+
+    def detect_loop_closure(self, current_features):
+        """Use AI to detect if we're revisiting a location"""
+        if not self.is_training_loop_detector:
+            # Use the trained model to detect familiar places
+            feature_reshaped = current_features.flatten().reshape(1, -1)
+            prediction = self.loop_closure_detector.predict(feature_reshaped)
+
+            # If prediction is 1, it's a familiar place (potential loop closure)
+            return prediction[0] == 1
+
+        return False
+
+    def _is_keyframe_significant(self, pose_change):
+        """Determine if pose change is significant enough for a keyframe"""
+        linear_motion = np.linalg.norm(pose_change[:2])
+        angular_motion = abs(pose_change[2])
+
+        return linear_motion > 0.5 or angular_motion > 0.2  # Thresholds
+
+# Example usage
+slam_system = AIVisualSLAM()
+# Simulate processing multiple frames
+for i in range(100):
+    # Simulate pose change and features
+    pose_change = np.random.random(3) * 0.1  # Small random motion
+    features = np.random.random((100, 128))   # 100 features, 128-dim each
+
+    slam_system.process_frame(features, pose_change)
+
+    if slam_system.detect_loop_closure(features):
+        print(f"Loop closure detected at frame {i}!")
+```
+
+## AI-Based Object Tracking
+
+Advanced tracking algorithms use AI to maintain object identity across frames:
+
+```python
+import numpy as np
+import cv2
+from sklearn.linear_model import SGDRegressor
+
+class AIObjectTracker:
+    def __init__(self):
+        self.trackers = {}  # Trackers for each object ID
+        self.object_models = {}  # ML models for each object
+        self.next_id = 0
+        self.iou_threshold = 0.3  # Intersection over Union threshold
+
+    def initialize_tracker(self, frame, bbox):
+        """Initialize a tracker for a new object"""
+        tracker = cv2.legacy.TrackerKCF_create()
+        tracker.init(frame, bbox)
+
+        obj_id = self.next_id
+        self.next_id += 1
+
+        # Initialize ML model for this object
+        self.object_models[obj_id] = SGDRegressor()
+
+        self.trackers[obj_id] = {
+            'tracker': tracker,
+            'bbox': bbox,
+            'last_known_features': self._extract_features(frame, bbox),
+            'confidence': 1.0
+        }
+
+        return obj_id
+
+    def update_trackers(self, frame):
+        """Update all active trackers"""
+        updated_objects = {}
+
+        for obj_id, tracker_info in self.trackers.items():
+            success, bbox = tracker_info['tracker'].update(frame)
+
+            if success:
+                # Update with AI-enhanced confidence
+                features = self._extract_features(frame, bbox)
+                ai_confidence = self._ai_confidence_check(
+                    features, tracker_info['last_known_features']
+                )
+
+                if ai_confidence > 0.5:
+                    tracker_info['bbox'] = bbox
+                    tracker_info['last_known_features'] = features
+                    tracker_info['confidence'] = ai_confidence
+
+                    updated_objects[obj_id] = {
+                        'bbox': bbox,
+                        'confidence': ai_confidence
+                    }
+
+        return updated_objects
+
+    def _extract_features(self, frame, bbox):
+        """Extract features for AI confidence check"""
+        x, y, w, h = [int(coord) for coord in bbox]
+        roi = frame[y:y+h, x:x+w]
+
+        if roi.size == 0:
+            return np.array([0])
+
+        # Simple features: mean, std, histogram
+        gray_roi = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+        features = [
+            gray_roi.mean(),
+            gray_roi.std(),
+            cv2.Laplacian(gray_roi, cv2.CV_64F).var()  # Focus measure
+        ]
+
+        return np.array(features)
+
+    def _ai_confidence_check(self, current_features, reference_features):
+        """Use AI to determine tracking confidence"""
+        # Simple similarity measure (in practice, use learned model)
+        if len(current_features) > 0 and len(reference_features) > 0:
+            similarity = np.exp(-np.linalg.norm(current_features - reference_features))
+            return similarity
+        return 0.0
+
+# Example usage
+tracker = AIObjectTracker()
+# frame = cv2.imread('frame.jpg')
+# bbox = (100, 100, 200, 200)  # x, y, width, height
+# obj_id = tracker.initialize_tracker(frame, bbox)
+#
+# # For subsequent frames
+# # tracked_objects = tracker.update_trackers(new_frame)
+```
+
+## Integration with Robotic Systems
+
+AI-powered vision integrates with the overall robotic system:
+
+```python
+class VisionBasedRobotController:
+    def __init__(self):
+        self.object_detector = YOLOBasedDetector()
+        self.segmenter = SemanticSegmentation()
+        self.tracker = AIObjectTracker()
+        self.slam = AIVisualSLAM()
+        self.action_history = []
+
+    def perceive_and_act(self, camera_image):
+        """Complete perception-action cycle"""
+        # 1. Object detection
+        detected_objects = self.object_detector.detect_objects(camera_image)
+
+        # 2. Scene segmentation
+        # segmentation = self.segmenter.segment_scene(camera_image)
+
+        # 3. Object tracking (if needed)
+        tracked_objects = self.tracker.update_trackers(camera_image)
+
+        # 4. SLAM update
+        # (in a running system, this would happen with camera motion data)
+
+        # 5. Generate actions based on perception
+        actions = self._plan_actions(detected_objects, tracked_objects)
+
+        # 6. Record for learning
+        self.action_history.append({
+            'perception': detected_objects,
+            'actions': actions,
+            'timestamp': len(self.action_history)
+        })
+
+        return actions
+
+    def _plan_actions(self, detected_objects, tracked_objects):
+        """Plan robot actions based on perception"""
+        actions = []
+
+        # Example: If a person is detected, move toward them
+        for obj in detected_objects:
+            if obj['class'] == 'person' and obj['confidence'] > 0.7:
+                actions.append({
+                    'action': 'move_towards',
+                    'target': obj['bbox'],
+                    'confidence': obj['confidence']
+                })
+                break  # Only approach first person detected
+
+        # Example: If a cup is detected, prepare for manipulation
+        for obj in detected_objects:
+            if obj['class'] == 'cup' and obj['confidence'] > 0.8:
+                actions.append({
+                    'action': 'prepare_grasp',
+                    'target': obj['bbox'],
+                    'confidence': obj['confidence']
+                })
+
+        return actions
+
+# Example usage
+robot_vision = VisionBasedRobotController()
+# camera_frame = cv2.imread('robot_camera_view.jpg')
+# image_rgb = cv2.cvtColor(camera_frame, cv2.COLOR_BGR2RGB)
+# actions = robot_vision.perceive_and_act(image_rgb)
+# print(f"Planned actions: {actions}")
+```
+
+## Summary
+
+AI-powered computer vision has transformed robotic perception by enabling machines to learn from data and adapt to new environments. Key techniques include:
+
+- **Object detection** using deep learning models like YOLO and Faster R-CNN
+- **Semantic segmentation** for pixel-level scene understanding
+- **Feature detection and matching** enhanced with machine learning
+- **Visual SLAM** with AI-enhanced loop closure detection
+- **Object tracking** with intelligent confidence estimation
+
+The integration of AI with traditional computer vision techniques has enabled robots to operate more effectively in complex, dynamic environments.
+
+:::knowledge-check
+### Knowledge Check
+
+Which approach combines traditional computer vision with machine learning for improved robustness?
+
+- (x) Feature detection enhanced with machine learning
+- ( ) Only traditional feature detection
+- ( ) Only deep learning approaches
+- ( ) Classical geometric methods
+
+What is the main advantage of semantic segmentation over object detection?
+
+- ( ) Faster processing
+- ( ) Lower computational cost
+- (x) Pixel-level scene understanding
+- ( ) Simpler implementation
+
+Which AI technique is particularly effective for loop closure detection in SLAM?
+
+- ( ) Supervised classification
+- (x) Anomaly detection with Isolation Forest
+- ( ) Linear regression
+- ( ) K-means clustering only
+
+:::

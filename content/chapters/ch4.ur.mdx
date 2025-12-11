@@ -1,0 +1,788 @@
+---
+title: "AI-بہتر بنانے والا راستہ منصوبہ بندی اور نیوی گیشن"
+subtitle: "روبوٹک نیوی گیشن اور رکاوٹوں سے بچاؤ کے لیے انٹیلی جینٹ الگورتھم"
+---
+
+# AI-بہتر بنانے والا راستہ منصوبہ بندی اور نیوی گیشن
+
+راستہ منصوبہ بندی روبوٹکس میں ایک بنیادی مسئلہ ہے جس میں رکاوٹوں والے ماحول میں شروع کی پوزیشن سے گول پوزیشن تک رابطہ سے محفوظ راستہ تلاش کرنا شامل ہے۔ جدید طریقے مصنوعی ذہانت کو شامل کرتے ہیں تاکہ متحرک، سیکھنے والے سسٹم تیار ہوں جو متحرک ماحول کو سنبھال سکیں اور وقت کے ساتھ کارکردگی میں بہتری لا سکیں۔
+
+## راستہ منصوبہ بندی میں AI کا تعارف
+
+روایتی راستہ منصوبہ بندی الگورتھم جیسے A*، Dijkstra's اور RRT قطعی اور مسلسل ہیں۔ AI-بہتر بنانے والا راستہ منصوبہ بندی مشین لرننگ، نیورل نیٹ ورکس، اور ریفورسمنٹ لرننگ کو ضم کرتا ہے تاکہ سسٹم تیار ہوں جو:
+
+- مشابہ ماحول میں تجربے سے سیکھ سکیں
+- متحرک رکاوٹوں اور تبدیل ہوتے حالات کے مطابق اپنے آپ کو ڈھال سکیں
+- ایک وقت میں متعدد اہداف کے لیے بہترین کام کر سکیں
+- مختلف منظرناموں میں جنرلائز کر سکیں
+
+### روایتی vs. AI-بیسڈ راستہ منصوبہ بندی
+
+```python
+import numpy as np
+from sklearn.ensemble import RandomForestRegressor
+
+class PathPlanningComparison:
+    def __init__(self):
+        self.traditional_path = []
+        self.ml_path_optimizer = RandomForestRegressor(n_estimators=50)
+        self.is_trained = False
+
+    def traditional_approach(self, start, goal, obstacles):
+        """روایتی راستہ منصوبہ بندی کا طریقہ"
+        # مختصر ایمپلیمیٹیشن - عام طور پر A* یا RRT استعمال کیا جائے گا
+        path = [start]
+        current = np.array(start)
+        goal = np.array(goal)
+
+        while np.linalg.norm(current - goal) > 0.5:
+            direction = goal - current
+            step = direction / np.linalg.norm(direction) * 0.1
+            current = current + step
+            path.append(current.copy())
+
+        return path
+
+    def ai_enhanced_approach(self, start, goal, obstacles):
+        """AI-بہتر بنانے والا راستہ منصوبہ بندی کا طریقہ"
+        # روایتی الگورتھم سے بنیادی راستہ
+        base_path = self.traditional_approach(start, goal, obstacles)
+
+        # اگر تربیت شدہ ہو، سیکھی گئی بہتر بنانے والی کارروائی
+        if self.is_trained:
+            optimized_path = self._apply_ml_optimization(base_path, obstacles)
+            return optimized_path
+        else:
+            return base_path
+
+# مثال کا استعمال
+path_planner = PathPlanningComparison()
+# start_pos = [0.0, 0.0]
+# goal_pos = [5.0, 5.0]
+# obstacles = [[2.0, 2.0, 0.5], [3.0, 4.0, 0.5]]  # [x, y, radius]
+#
+# traditional_path = path_planner.traditional_approach(start_pos, goal_pos, obstacles)
+# ai_path = path_planner.ai_enhanced_approach(start_pos, goal_pos, obstacles)
+```
+
+## AI انضمام کے ساتھ کنفیگریشن اسپیس
+
+کنفیگریشن اسپیس (C-space) روبوٹ کی تمام ممکنہ کنفیگریشنز کی نمائندگی کرتا ہے، جسے محرکات اور متحرک ماحول کو سنبھالنے کے لیے AI تکنیکوں کے ساتھ بہتر بنایا گیا ہے۔
+
+### AI-بہتر بنانے والی رکاوٹ کی نمائندگی
+
+```python
+import numpy as np
+from sklearn.cluster import DBSCAN
+import matplotlib.pyplot as plt
+
+class AIEnhancedConfigurationSpace:
+    def __init__(self):
+        self.obstacle_map = {}
+        self.uncertainty_model = {}
+        self.dynamic_objects = []
+
+    def update_with_sensor_data(self, sensor_readings):
+        """AI کا استعمال کرتے ہوئے سینسر کے پڑھنے کے مطابق کنفیگریشن اسپیس کو اپ ڈیٹ کریں"
+        # مسلسل رکاوٹوں کی شناخت کے لیے سینسر کے پڑھنے کو کلسٹر کریں
+        if len(sensor_readings) > 3:
+            clustering = DBSCAN(eps=0.5, min_samples=2)
+            clusters = clustering.fit_predict(sensor_readings)
+
+            for cluster_id in set(clusters):
+                if cluster_id != -1:  # نوائز نہیں
+                    cluster_points = [sensor_readings[i] for i, c in enumerate(clusters) if c == cluster_id]
+                    centroid = np.mean(cluster_points, axis=0)
+
+                    # کلسٹر کے سائز کی بنیاد پر اعتماد کے ساتھ رکاوٹ کو محفوظ کریں
+                    self.obstacle_map[tuple(centroid)] = {
+                        'confidence': len(cluster_points) / len(sensor_readings),
+                        'position': centroid,
+                        'history': cluster_points
+                    }
+
+    def predict_dynamic_obstacles(self):
+        """AI کا استعمال کرتے ہوئے متحرک رکاوٹوں کی حرکت کی پیشن گوئی کریں"
+        for obj in self.dynamic_objects:
+            # سادہ پیشن گوئی کا ماڈل - عمل میں، RNNs یا دیگر سیکوئنس ماڈلز استعمال کریں
+            if len(obj['history']) > 1:
+                # اوسط رفتار کا حساب کریں
+                recent_positions = obj['history'][-3:]  # آخری 3 پوزیشنز
+                if len(recent_positions) == 3:
+                    v1 = recent_positions[1] - recent_positions[0]
+                    v2 = recent_positions[2] - recent_positions[1]
+                    avg_velocity = (v1 + v2) / 2
+                    predicted_next_pos = recent_positions[-1] + avg_velocity
+                    obj['predicted_next_pos'] = predicted_next_pos
+
+# مثال کا استعمال
+config_space = AIEnhancedConfigurationSpace()
+# sensor_data = [[1.0, 1.1], [1.1, 1.0], [1.05, 1.05], [3.0, 3.1], [3.1, 3.0]]
+# config_space.update_with_sensor_data(sensor_data)
+```
+
+## AI-بہتر بنانے والے نمونہ بیسڈ طریقے
+
+جدید نمونہ بیسڈ طریقے مشین لرننگ کے ساتھ روایتی طریقے کو بہتر کرتے ہیں تاکہ کارآمدی اور قابلِ اطلاقیت میں بہتری لائی جا سکے۔
+
+### سیکھنے بیسڈ RRT (L-RRT)
+
+```python
+import numpy as np
+import random
+from sklearn.ensemble import GradientBoostingRegressor
+
+class LearningBasedRRT:
+    def __init__(self, start, goal, obstacle_list, rand_area, expand_dist=1.0):
+        self.start = Node(start[0], start[1])
+        self.goal = Node(goal[0], goal[1])
+        self.obstacle_list = obstacle_list
+        self.min_rand = rand_area[0]
+        self.max_rand = rand_area[1]
+        self.expand_dist = expand_dist
+        self.node_list = [self.start]
+
+        # AI جزو
+        self.learning_model = GradientBoostingRegressor(n_estimators=50)
+        self.is_model_trained = False
+        self.experience_buffer = []  # مستقبل کے لیے کامیاب راستے محفوظ کریں
+
+        # سیکھنے والی ہدایت کے لیے بائس پیرامیٹر
+        self.goal_bias = 0.2
+        self.learning_bias = 0.1
+
+    def planning(self, max_iter=1000):
+        for i in range(max_iter):
+            # سیکھنے والے ماڈل کی بنیاد پر اڈاپٹیو نمونہ
+            if not self.is_model_trained:
+                # شروع میں روایتی RRT نمونہ استعمال کریں
+                if random.random() < self.goal_bias:
+                    rnd = [self.goal.x, self.goal.y]
+                else:
+                    rnd = [np.random.uniform(self.min_rand, self.max_rand),
+                           np.random.uniform(self.min_rand, self.max_rand)]
+            else:
+                # AI-ہدایت نمونہ استعمال کریں
+                rnd = self._ai_guided_sampling()
+
+            # قریبی نوڈ تلاش کریں
+            nearest_ind = self.get_nearest_node_index(rnd)
+            nearest_node = self.node_list[nearest_ind]
+
+            # نیا نوڈ بنائیں
+            theta = np.arctan2(rnd[1] - nearest_node.y, rnd[0] - nearest_node.x)
+            new_node = Node(nearest_node.x + self.expand_dist * np.cos(theta),
+                           nearest_node.y + self.expand_dist * np.sin(theta))
+            new_node.parent = nearest_node
+
+            if not self.check_collision(new_node):
+                continue
+
+            self.node_list.append(new_node)
+
+            # چیک کریں کہ گول تک پہنچا گیا ہے
+            dist_to_goal = self.calc_dist_to_goal(new_node.x, new_node.y)
+            if dist_to_goal <= self.expand_dist:
+                # مستقبل کے لیے تجربہ محفوظ کریں
+                self._store_experience()
+                return self.generate_final_course(len(self.node_list) - 1)
+
+        return None  # راستہ نہیں مل سکا
+
+    def _ai_guided_sampling(self):
+        """واعدے والے علاقوں کی طرف نمونہ لینے کے لیے AI استعمال کریں"
+        if len(self.node_list) < 3:
+            return [np.random.uniform(self.min_rand, self.max_rand),
+                    np.random.uniform(self.min_rand, self.max_rand)]
+
+        # موجودہ حالت کے لیے خصوصیات حاصل کریں
+        features = self._extract_sampling_features()
+
+        try:
+            # AI تجویز حاصل کریں (سادہ کردہ)
+            # عمل میں، یہ حوصلے کی بنیاد پر کرنے کے علاقوں کو میپ کرنے کے لیے نیورل نیٹ ورکس استعمال کر سکتا ہے
+            recommended_pos = self._get_recommended_sample(features)
+        except:
+            # نمونہ لینے کے لیے واپس جائیں
+            recommended_pos = [np.random.uniform(self.min_rand, self.max_rand),
+                               np.random.uniform(self.min_rand, self.max_rand)]
+
+        # گول بائس کے ساتھ مکس کریں
+        if random.random() < 0.3:  # 30% موقعہ گول-ہدایت نمونہ کا
+            return [self.goal.x, self.goal.y]
+        else:
+            return recommended_pos
+
+    def _extract_sampling_features(self):
+        """AI-ہدایت نمونہ کے لیے خصوصیات نکالیں"
+        # خصوصیات شامل ہو سکتی ہیں: گول سے فاصلہ، رکاوٹ کی کثافت، کریش کی توسیع کی سمت، وغیرہ
+        if len(self.node_list) > 0:
+            latest_node = self.node_list[-1]
+            dist_to_goal = np.sqrt((latest_node.x - self.goal.x)**2 + (latest_node.y - self.goal.y)**2)
+            return [latest_node.x, latest_node.y, dist_to_goal, len(self.node_list)]
+        else:
+            return [self.start.x, self.start.y, 0.0, 0]
+
+    def _get_recommended_sample(self, features):
+        """AI ماڈل سے تجویز کردہ نمونہ حاصل کریں"
+        # سادہ ایمپلیمیٹیشن - عمل میں، تربیت شدہ ماڈل استعمال کریں
+        return [features[0] + random.uniform(-1, 1), features[1] + random.uniform(-1, 1)]
+
+    def _store_experience(self):
+        """مستقبل کے لیے کامیاب راستہ محفوظ کریں"
+        if len(self.node_list) > 1:
+            path_coordinates = [(node.x, node.y) for node in self.node_list]
+            self.experience_buffer.append(path_coordinates)
+
+            # اگر ہمارے پاس کافی تجربہ ہو تو ماڈل کو تربیت دیں
+            if len(self.experience_buffer) >= 5 and not self.is_model_trained:
+                self._train_model()
+
+    def _train_model(self):
+        """کامیاب راستوں پر AI ماڈل کو تربیت دیں"
+        # یہ ایک سادہ مثال ہے - عمل میں، آپ خصوصیات اور نتائج پر تربیت دیں گے
+        self.is_model_trained = True
+        print("AI model trained on", len(self.experience_buffer), "successful paths")
+
+class Node:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+        self.parent = None
+
+def get_nearest_node_index(self, rnd):
+    dlist = [(node.x - rnd[0])**2 + (node.y - rnd[1])**2 for node in self.node_list]
+    minind = dlist.index(min(dlist))
+    return minind
+
+def check_collision(self, node):
+    if node is None:
+        return False
+
+    for (ox, oy, size) in self.obstacle_list:
+        dx_list = [ox - x for x in [node.x]]
+        dy_list = [oy - y for y in [node.y]]
+        d_list = [dx * dx + dy * dy for (dx, dy) in zip(dx_list, dy_list)]
+
+        if min(d_list) <= size**2:
+            return False  # Collision
+
+    return True  # Safe
+
+def calc_dist_to_goal(self, x, y):
+    return np.sqrt((x - self.goal.x)**2 + (y - self.goal.y)**2)
+
+def generate_final_course(self, goal_ind):
+    path = [[self.goal.x, self.goal.y]]
+    node = self.node_list[goal_ind]
+    while node.parent is not None:
+        path.append([node.x, node.y])
+        node = node.parent
+    path.append([node.x, node.y])
+    return path[::-1]
+```
+
+## نیوی گیشن کے لیے ریفورسمنٹ لرننگ
+
+ریفورسمنٹ لرننگ روبوٹ کو ماحول کے ساتھ بات چیت کرتے ہوئے نیوی گیشن کی پالیسیاں سیکھنے کے قابل بناتا ہے:
+
+### گرڈ نیوی گیشن کے لیے Q-لرننگ
+
+```python
+import numpy as np
+import random
+
+class QLearningNavigator:
+    def __init__(self, grid_size, learning_rate=0.1, discount_factor=0.95,
+                 exploration_rate=1.0, exploration_decay=0.995, min_exploration=0.01):
+        self.grid_size = grid_size
+        self.lr = learning_rate
+        self.gamma = discount_factor
+        self.epsilon = exploration_rate
+        self.epsilon_decay = exploration_decay
+        self.min_epsilon = min_exploration
+
+        # ایکشن: 0=اوپر، 1=دائیں، 2=نیچے، 3=بائیں
+        self.actions = 4
+        self.q_table = np.zeros((grid_size, grid_size, self.actions))
+
+        # نیوی گیشن پیرامیٹرز
+        self.current_pos = [0, 0]
+        self.goal_pos = [grid_size-1, grid_size-1]
+        self.obstacle_positions = []
+
+    def get_next_action(self, state):
+        """ایپسیلون-گریڈی پالیسی کا استعمال کرتے ہوئے ایکشن چنیں"
+        if random.uniform(0, 1) < self.epsilon:
+            return random.randint(0, self.actions - 1)  # ایکسپلور
+        else:
+            return np.argmax(self.q_table[state[0], state[1], :])  # ایکسپلورٹ
+
+    def get_next_position(self, state, action):
+        """ایکشن کی بنیاد پر اگلی پوزیشن حاصل کریں"
+        next_pos = state.copy()
+
+        if action == 0:  # اوپر
+            next_pos[0] = max(0, state[0] - 1)
+        elif action == 1:  # دائیں
+            next_pos[1] = min(self.grid_size - 1, state[1] + 1)
+        elif action == 2:  # نیچے
+            next_pos[0] = min(self.grid_size - 1, state[0] + 1)
+        elif action == 3:  # بائیں
+            next_pos[1] = max(0, state[1] - 1)
+
+        return next_pos
+
+    def get_reward(self, next_pos):
+        """ایکشن کے لیے انعام کا حساب کریں"
+        if next_pos == self.goal_pos:
+            return 100  # گول تک پہنچنے پر زیادہ انعام
+        elif next_pos in self.obstacle_positions:
+            return -10  # رکاوٹ پر ٹکرانے کا جرمانہ
+        else:
+            # گول تک فاصلے کی بنیاد پر انعام (قریب ہونا بہتر ہے)
+            dist_to_goal = abs(next_pos[0] - self.goal_pos[0]) + abs(next_pos[1] - self.goal_pos[1])
+            return -dist_to_goal * 0.1  # فاصلے کا چھوٹا جرمانہ
+
+    def update_q_value(self, state, action, reward, next_state):
+        """بیلمن ایکویشن کا استعمال کرتے ہوئے Q-ویلیو اپ ڈیٹ کریں"
+        best_next_action = np.argmax(self.q_table[next_state[0], next_state[1], :])
+        td_target = reward + self.gamma * self.q_table[next_state[0], next_state[1], best_next_action]
+        td_error = td_target - self.q_table[state[0], state[1], action]
+        self.q_table[state[0], state[1], action] += self.lr * td_error
+
+    def learn_navigation(self, episodes=1000):
+        """نیوی گیشن کی پالیسی کو تربیت دیں"
+        for episode in range(episodes):
+            state = [0, 0]  # شروع کی پوزیشن
+
+            while state != self.goal_pos:
+                action = self.get_next_action(state)
+                next_state = self.get_next_position(state, action)
+
+                # چیک کریں کہ اگلی پوزیشن رکاوٹ ہے
+                if next_state in self.obstacle_positions:
+                    reward = -10
+                else:
+                    reward = self.get_reward(next_state)
+
+                self.update_q_value(state, action, reward, next_state)
+                state = next_state
+
+                # بہت زیادہ اسٹیپس پر توڑ دیں (اوندھا لوپ روکنا)
+                if episode > 50 and state == [0, 0]:
+                    break
+
+            # تلاش کی شرح کو کم کریں
+            self.epsilon = max(self.min_epsilon, self.epsilon * self.epsilon_decay)
+
+    def get_optimal_path(self, start_pos=None):
+        """سیکھی گئی پالیسی کا استعمال کرتے ہوئے بہترین راستہ حاصل کریں"
+        if start_pos is None:
+            start_pos = [0, 0]
+
+        path = [start_pos]
+        current_pos = start_pos.copy()
+
+        while current_pos != self.goal_pos and len(path) < self.grid_size * 2:
+            action = np.argmax(self.q_table[current_pos[0], current_pos[1], :])
+            current_pos = self.get_next_position(current_pos, action)
+            path.append(current_pos.copy())
+
+            # لامحدود لوپس کو روکیں
+            if len(path) > 2 and path[-1] == path[-2]:
+                break
+
+        return path
+
+# مثال کا استعمال
+nav_agent = QLearningNavigator(grid_size=10)
+nav_agent.obstacle_positions = [[3, 3], [3, 4], [4, 3]]  # کچھ رکاوٹیں شامل کریں
+nav_agent.learn_navigation(episodes=500)
+optimal_path = nav_agent.get_optimal_path()
+print(f"Optimal path: {optimal_path}")
+```
+
+## راستہ منصوبہ بندی کے لیے نیورل نیٹ ورکس
+
+ڈیپ لرننگ کے طریقے سینسر ڈیٹا سے براہ راست جٹیل نیوی گیشن کی پالیسیاں سیکھ سکتے ہیں:
+
+### نیوی گیشن کے لیے ڈیپ Q-نیٹ ورک
+
+```python
+import torch
+import torch.nn as nn
+import torch.optim as optim
+import numpy as np
+import random
+from collections import deque
+
+class NavigationDQN(nn.Module):
+    def __init__(self, input_size, hidden_size, output_size):
+        super(NavigationDQN, self).__init__()
+        self.fc1 = nn.Linear(input_size, hidden_size)
+        self.fc2 = nn.Linear(hidden_size, hidden_size)
+        self.fc3 = nn.Linear(hidden_size, hidden_size)
+        self.fc4 = nn.Linear(hidden_size, output_size)
+        self.relu = nn.ReLU()
+
+    def forward(self, x):
+        x = self.relu(self.fc1(x))
+        x = self.relu(self.fc2(x))
+        x = self.relu(self.fc3(x))
+        return self.fc4(x)
+
+class DeepNavigationAgent:
+    def __init__(self, state_size, action_size, lr=0.001):
+        self.state_size = state_size
+        self.action_size = action_size
+        self.memory = deque(maxlen=10000)
+        self.epsilon = 1.0  # تلاش کی شرح
+        self.epsilon_min = 0.01
+        self.epsilon_decay = 0.995
+        self.learning_rate = lr
+
+        # نیورل نیٹ ورکس
+        self.q_network = NavigationDQN(state_size, 64, action_size)
+        self.target_network = NavigationDQN(state_size, 64, action_size)
+        self.optimizer = optim.Adam(self.q_network.parameters(), lr=lr)
+
+        # ٹارگیٹ نیٹ ورک کو اپ ڈیٹ کریں
+        self.update_target_network()
+
+    def update_target_network(self):
+        """مین نیٹ ورک سے ٹارگیٹ نیٹ ورک پر ویٹس کاپی کریں"
+        self.target_network.load_state_dict(self.q_network.state_dict())
+
+    def remember(self, state, action, reward, next_state, done):
+        """ریپلے میموری میں تجربہ محفوظ کریں"
+        self.memory.append((state, action, reward, next_state, done))
+
+    def act(self, state):
+        """ایپسیلون-گریڈی پالیسی کا استعمال کرتے ہوئے ایکشن چنیں"
+        if np.random.random() <= self.epsilon:
+            return random.randrange(self.action_size)
+
+        state_tensor = torch.FloatTensor(state).unsqueeze(0)
+        q_values = self.q_network(state_tensor)
+        return np.argmax(q_values.cpu().data.numpy())
+
+    def replay(self, batch_size=32):
+        """تجربات کے بیچ پر نیٹ ورک کو تربیت دیں"
+        if len(self.memory) < batch_size:
+            return
+
+        batch = random.sample(self.memory, batch_size)
+        states = torch.FloatTensor([e[0] for e in batch])
+        actions = torch.LongTensor([e[1] for e in batch])
+        rewards = torch.FloatTensor([e[2] for e in batch])
+        next_states = torch.FloatTensor([e[3] for e in batch])
+        dones = torch.BoolTensor([e[4] for e in batch])
+
+        current_q_values = self.q_network(states).gather(1, actions.unsqueeze(1))
+        next_q_values = self.target_network(next_states).max(1)[0].detach()
+        target_q_values = rewards + (0.95 * next_q_values * ~dones)
+
+        loss = nn.MSELoss()(current_q_values.squeeze(), target_q_values)
+
+        self.optimizer.zero_grad()
+        loss.backward()
+        self.optimizer.step()
+
+        if self.epsilon > self.epsilon_min:
+            self.epsilon *= self.epsilon_decay
+
+# روبوٹ نیوی گیشن کے لیے مثال کا استعمال
+def simulate_robot_navigation():
+    # حالت: [robot_x, robot_y, goal_x, goal_y, obstacle_x, obstacle_y, sensor_readings...]
+    state_size = 10  # مثال: (x, y) * 5 پوزیشنز (robot, goal, 3 obstacles)
+    action_size = 4  # اوپر، دائیں، نیچے، بائیں
+
+    agent = DeepNavigationAgent(state_size, action_size)
+
+    # تربیت کا لوپ (سادہ کردہ)
+    for episode in range(1000):
+        state = np.random.random(state_size) * 10  # بے ترتیب ابتدائی حالت
+        total_reward = 0
+
+        for step in range(50):  # فی ایپی سوڈ 50 اسٹیپس کا زیادہ سے زیادہ
+            action = agent.act(state)
+
+            # ماحول کا اسٹیپ سیمیولیٹ کریں
+            next_state = state + (np.random.random(state_size) - 0.5) * 0.1  # چھوٹی بے ترتیب تبدیلی
+            reward = -np.linalg.norm(next_state[:2] - next_state[2:4])  # گول تک فاصلہ
+            done = np.linalg.norm(next_state[:2] - next_state[2:4]) < 0.5  # گول تک پہنچ گئے
+
+            agent.remember(state, action, reward, next_state, done)
+            state = next_state
+            total_reward += reward
+
+            if done:
+                break
+
+        # ایجنٹ کو تربیت دیں
+        if len(agent.memory) > 32:
+            agent.replay()
+
+        # ٹارگیٹ نیٹ ورک کو م_PERIODICALLY اپ ڈیٹ کریں
+        if episode % 100 == 0:
+            agent.update_target_network()
+
+        if episode % 200 == 0:
+            print(f"Episode {episode}, Total Reward: {total_reward:.2f}, Epsilon: {agent.epsilon:.2f}")
+
+# سیمیولیشن چلائیں
+# simulate_robot_navigation()
+```
+
+## AI-بیسڈ گلوبل اور مقامی نیوی گیشن
+
+جدید نیوی گیشن سسٹم گلوبل راستہ منصوبہ بندی کو AI-بہتر بنانے والی مقامی رکاوٹ سے بچاؤ کے ساتھ جوڑتے ہیں:
+
+```python
+import numpy as np
+from math import atan2, sqrt
+
+class AINavigatedRobot:
+    def __init__(self):
+        self.position = np.array([0.0, 0.0])
+        self.goal = np.array([5.0, 5.0])
+        self.velocity = np.array([0.0, 0.0])
+        self.max_speed = 1.0
+        self.safety_distance = 0.5
+
+        # AI جزو
+        self.obstacle_avoidance_model = self._init_obstacle_model()
+        self.path_following_model = self._init_path_model()
+
+    def _init_obstacle_model(self):
+        """رکاوٹ سے بچاؤ ماڈل شروع کریں"
+        # عمل میں، یہ ایک تربیت شدہ نیورل نیٹ ورک ہوگا
+        return {"weights": np.random.random(8)}  # 8 سینسر ان پٹس
+
+    def _init_path_model(self):
+        """راستہ فالو کرنے والا ماڈل شروع کریں"
+        return {"kp": 1.0, "ki": 0.1, "kd": 0.05}  # PID کنٹرولر
+
+    def get_sensor_readings(self):
+        """سینسر کے پڑھنے کو سیمیولیٹ کریں (8 سمتیں)"
+        # ایک حقیقی روبوٹ میں، یہ حقیقی سینسرز سے آئیں گے
+        angles = np.linspace(0, 2*np.pi, 8, endpoint=False)
+        readings = []
+
+        for angle in angles:
+            # ہر سمت میں قریبی رکاوٹ تک فاصلہ سیمیولیٹ کریں
+            distance = 2.0 + np.random.random() * 0.5  # بنیادی فاصلہ ~2.0m
+            readings.append(distance)
+
+        return np.array(readings)
+
+    def ai_local_planner(self, sensor_readings):
+        """AI-بیسڈ مقامی رکاوٹ سے بچاؤ"
+        # سادہ سیکھا ہوا رویہ: سامنے کی رکاوٹ سے بچیں، گول کی طرف بڑھیں
+        front_reading = sensor_readings[0]  # سامنے کا سینسر
+        left_reading = sensor_readings[6]   # بائیں سینسر
+        right_reading = sensor_readings[2]  # دائیں سینسر
+
+        goal_direction = self.goal - self.position
+        goal_angle = atan2(goal_direction[1], goal_direction[0])
+
+        # AI فیصلہ سازی
+        desired_velocity = np.array([0.0, 0.0])
+
+        if front_reading < self.safety_distance:
+            # سامنے رکاوٹ - دور بھاگیں
+            if left_reading > right_reading:
+                # بائیں طرف زیادہ جگہ
+                desired_velocity[0] = -0.3 * self.max_speed
+                desired_velocity[1] = 0.5 * self.max_speed
+            else:
+                # دائیں طرف زیادہ جگہ
+                desired_velocity[0] = 0.3 * self.max_speed
+                desired_velocity[1] = 0.5 * self.max_speed
+        else:
+            # گول کی طرف بڑھیں رکاوٹ کا خیال رکھتے ہوئے
+            goal_direction_normalized = goal_direction / max(np.linalg.norm(goal_direction), 0.1)
+            desired_velocity = goal_direction_normalized * self.max_speed
+
+            # قریبی رکاوٹوں کے لیے ایڈجسٹ کریں
+            if left_reading < 0.8:
+                desired_velocity[0] -= 0.2 * self.max_speed  # دائیں جائیں
+            if right_reading < 0.8:
+                desired_velocity[0] += 0.2 * self.max_speed  # بائیں جائیں
+
+        return desired_velocity
+
+    def update_position(self):
+        """AI منصوبہ بندی کے مطابق روبوٹ کی پوزیشن اپ ڈیٹ کریں"
+        # سینسر کے پڑھنے حاصل کریں
+        sensor_data = self.get_sensor_readings()
+
+        # AI منصوبہ بند سے مطلوبہ رفتار حاصل کریں
+        desired_velocity = self.ai_local_planner(sensor_data)
+
+        # کچھ سموتھنگ کے ساتھ رفتار لگائیں
+        alpha = 0.1  # سموتھنگ فیکٹر
+        self.velocity = alpha * desired_velocity + (1 - alpha) * self.velocity
+
+        # رفتار کو محدود کریں
+        speed = np.linalg.norm(self.velocity)
+        if speed > self.max_speed:
+            self.velocity = self.velocity * self.max_speed / speed
+
+        # پوزیشن اپ ڈیٹ کریں
+        self.position += self.velocity * 0.1  # 0.1s ٹائم سٹیپ
+
+        return self.position.copy()
+
+    def is_at_goal(self):
+        """چیک کریں کہ آیا روبوٹ گول تک پہنچ گیا ہے"
+        return np.linalg.norm(self.position - self.goal) < 0.3
+
+# مثال کا استعمال
+robot = AINavigatedRobot()
+robot.goal = np.array([3.0, 3.0])
+
+for step in range(100):
+    pos = robot.update_position()
+    print(f"Step {step}: Position {pos}, Distance to goal: {np.linalg.norm(pos - robot.goal):.2f}")
+
+    if robot.is_at_goal():
+        print(f"Goal reached at step {step}!")
+        break
+else:
+    print("Goal not reached within 100 steps")
+```
+
+## SLAM سسٹم کے ساتھ انضمام
+
+AI-بہتر بنانے والا نیوی گیشن سیمیلٹنیئس لوکلائزیشن اور میپنگ کے ساتھ ضم ہوتا ہے:
+
+```python
+class AINavSLAMIntegration:
+    def __init__(self):
+        self.map = {}  # گرڈ-بیسڈ میپ ساتھ اکویوپنسی امکانات
+        self.robot_pose = np.array([0.0, 0.0, 0.0])  # x, y, theta
+        self.global_plan = []
+        self.local_plan = []
+
+        # AI ماڈلز
+        self.localization_model = self._init_localization_model()
+        self.mapping_model = self._init_mapping_model()
+        self.planning_model = self._init_planning_model()
+
+    def _init_localization_model(self):
+        """پارٹیکل فلٹر یا دیگر لوکلائزیشن طریقہ شروع کریں"
+        return {"particles": [np.random.random(3) for _ in range(100)]}
+
+    def _init_mapping_model(self):
+        """یقین کے ساتھ ہینڈل کرتے ہوئے میپنگ شروع کریں"
+        return {"confidence_threshold": 0.7}
+
+    def _init_planning_model(self):
+        """راستہ منصوبہ بندی ماڈل شروع کریں"
+        return {"cost_map": np.ones((50, 50))}
+
+    def update_map_with_sensor_data(self, sensor_data):
+        """AI تکنیکوں کا استعمال کرتے ہوئے سینسر ڈیٹا کے ساتھ میپ کو اپ ڈیٹ کریں"
+        # عمل میں، یہ سینسر ڈیٹا کو پر ازیک میپنگ کے ساتھ ضم کرے گا
+        for sensor_reading in sensor_data:
+            # AI-بیسڈ یقین کے ساتھ اکویوپنسی گرڈ اپ ڈیٹ کریں
+            grid_x, grid_y = int(sensor_reading[0]), int(sensor_reading[1])
+            if 0 <= grid_x < 50 and 0 <= grid_y < 50:
+                # AI-بیسڈ طریقے کے ساتھ اکویوپنسی امکان اپ ڈیٹ کریں
+                self.map[(grid_x, grid_y)] = sensor_reading[2]  # فاصلہ/اکویوپنسی معلومات
+
+    def ai_path_planning(self, start, goal):
+        """میپ کی یقین کا خیال رکھتے ہوئے AI-بیسڈ راستہ منصوبہ بندی"
+        # خطرے کو کم کرنے والے راستے تلاش کرنے کے لیے AI استعمال کریں، صرف فاصلے کے بجائے
+        # اس میں پچھلی کامیاب/ناکام نیوی گیشنز سے سیکھنے کا مسئلہ جا سکتا ہے
+        # ابھی کے لیے سادہ ایمپلیمیٹیشن
+        path = [start]
+        current = np.array(start)
+        goal = np.array(goal)
+
+        while np.linalg.norm(current - goal) > 0.5:
+            # گول کی طرف AI-ہدایت سمت رکاوٹ سے بچاؤ کے ساتھ
+            direction = goal - current
+
+            # یقین کے علاقوں سے بچنے کے لیے کچھ انٹیلی جینس شامل کریں
+            # عمل میں، یہ سیکھے ہوئے خطرے کے جائزہ کا استعمال کرے گا
+            if self._is_high_risk_area(current):
+                # خطرناک علاقے کے گرد متبادل راستہ تلاش کریں
+                direction = self._find_safe_direction(current, direction)
+
+            step = direction / np.linalg.norm(direction) * 0.3
+            current = current + step
+            path.append(current.copy())
+
+        return path
+
+    def _is_high_risk_area(self, pos):
+        """نیوی گیشن علاقوں کے لیے AI-بیسڈ خطرے کا جائزہ"
+        # عمل میں، یہ میپ کی یقین پر سیکھے ہوئے ماڈلز کا استعمال کرے گا
+        x, y = int(pos[0]), int(pos[1])
+        return self.map.get((x, y), 0.5) > 0.8  # زیادہ اکویوپنسی امکان
+
+    def _find_safe_direction(self, current_pos, preferred_direction):
+        """متبادل محفوظ سمت تلاش کرنے کے لیے AI-ہدایت کردہ طریقہ"
+        # محفوظ راستہ تلاش کرنے کے لیے مختلف زاویے آزمائیں
+        for angle_offset in [0, np.pi/4, -np.pi/4, np.pi/2, -np.pi/2]:
+            rotated_dir = np.array([
+                preferred_direction[0] * np.cos(angle_offset) - preferred_direction[1] * np.sin(angle_offset),
+                preferred_direction[0] * np.sin(angle_offset) + preferred_direction[1] * np.cos(angle_offset)
+            ])
+
+            test_pos = current_pos + rotated_dir * 0.5
+            if not self._is_high_risk_area(test_pos):
+                return rotated_dir
+
+        # اگر تمام سمتیں خطرناک ہوں تو اصل سمت لوٹائیں (فیل بیک)
+        return preferred_direction
+
+# مثال کا استعمال
+nav_slam = AINavSLAMIntegration()
+start_pos = [0.0, 0.0]
+goal_pos = [5.0, 5.0]
+path = nav_slam.ai_path_planning(start_pos, goal_pos)
+print(f"AI-planned path: {path}")
+```
+
+## خلاصہ
+
+AI-بہتر بنانے والے راستہ منصوبہ بندی اور نیوی گیشن نے روبوٹک آٹونومی کو تبدیل کر دیا ہے:
+
+- **سیکھنے بیسڈ الگورتھم** جو تجربے کے ساتھ بہتر ہوتے ہیں
+- **ریفورسمنٹ لرننگ** ماحول کے تفاعل کے لیے اڈاپٹیو نیوی گیشن پالیسیز کے لیے
+- **نیورل نیٹ ورکس** براہ راست سینسر سے کارروائی کے میپنگ کے لیے
+- **یقین کا انتظام** متحرک ماحول میں
+- **خطرے کا خیال رکھنے والا منصوبہ بندی** جو متعدد اہداف کا خیال رکھتا ہے
+- **SLAM سسٹم** کے ساتھ مکمل خود مختاری کے لیے انضمام
+
+روایتی راستہ منصوبہ بندی کو AI تکنیکوں کے ساتھ جوڑنے سے روبوٹ پیچیدہ، تبدیل ہوتے ماحول میں زیادہ انٹیلی جینٹ طریقے سے نیوی گیشن کر سکتے ہیں۔
+
+:::knowledge-check
+### Knowledge Check
+
+AI-بہتر بنانے والی راستہ منصوبہ بندی کا روایتی طریقوں پر ایک اہم فائدہ کیا ہے؟
+
+- (x) تجربے سے سیکھنے اور متحرک ماحول کے مطابق اپنے آپ کو ڈھالنے کی صلاحیت
+- ( ) تیز کمپیو ٹیشنل وقت
+- ( ) قطعی نتائج
+- ( ) آسان ایمپلیمیٹیشن
+
+کون سی AI تکنیک روبوٹ کو ماحول کے تفاعل سے نیوی گیشن کی پالیسیاں سیکھنے کے قابل بناتی ہے؟
+
+- ( ) نگرانی شدہ لرننگ
+- ( ) غیر نگرانی شدہ لرننگ
+- (x) ریفورسمنٹ لرننگ
+- ( ) کلاسیکل کنٹرول تھیوری
+
+Q-learning میں ایپسیلون پیرامیٹر کنٹرول کرتا ہے؟
+
+- ( ) لرننگ کی شرح
+- ( ) ڈسکاؤنٹ فیکٹر
+- (x) تلاش اور استحصال کے توازن
+- ( ) نیٹ ورک کی پیچیدگی
+
+:::

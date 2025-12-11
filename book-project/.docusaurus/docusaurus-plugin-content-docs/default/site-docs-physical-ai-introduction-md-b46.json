@@ -1,0 +1,28 @@
+{
+  "id": "physical-ai/introduction",
+  "title": "Module 1: Introduction to Humanoid Robotics",
+  "description": "Overview",
+  "source": "@site/docs/physical-ai/introduction.md",
+  "sourceDirName": "physical-ai",
+  "slug": "/physical-ai/introduction",
+  "permalink": "/docs/physical-ai/introduction",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Sabhi-Irfan/robotics-book/docs/physical-ai/introduction.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 1,
+  "frontMatter": {
+    "title": "Module 1: Introduction to Humanoid Robotics",
+    "sidebar_position": 1
+  },
+  "sidebar": "tutorialSidebar",
+  "previous": {
+    "title": "Message Types",
+    "permalink": "/docs/beginner/message-types"
+  },
+  "next": {
+    "title": "Module 2: The Digital Twin (Gazebo & Unity)",
+    "permalink": "/docs/robotic-digital-twin/"
+  }
+}

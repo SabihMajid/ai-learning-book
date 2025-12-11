@@ -1,0 +1,28 @@
+{
+  "id": "physical-ai/locomotion",
+  "title": "Module 3: Locomotion and Control",
+  "description": "Overview",
+  "source": "@site/docs/physical-ai/locomotion.md",
+  "sourceDirName": "physical-ai",
+  "slug": "/physical-ai/locomotion",
+  "permalink": "/docs/physical-ai/locomotion",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Sabhi-Irfan/robotics-book/docs/physical-ai/locomotion.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 1,
+  "frontMatter": {
+    "title": "Module 3: Locomotion and Control",
+    "sidebar_position": 1
+  },
+  "sidebar": "tutorialSidebar",
+  "previous": {
+    "title": "Module 2: The Digital Twin (Gazebo & Unity)",
+    "permalink": "/docs/robotic-digital-twin/"
+  },
+  "next": {
+    "title": "Intermediate ROS2 Patterns",
+    "permalink": "/docs/intermediate/intermediate-patterns"
+  }
+}

@@ -1,0 +1,1170 @@
+---
+title: 'Conversational Robotics and AI Integration'
+description: 'Natural language processing and multimodal interaction for humanoid robots'
+---
+
+# Conversational Robotics and AI Integration (5,000 words)
+
+## Speech recognition with Whisper (1,500 words)
+
+### Introduction to OpenAI Whisper
+
+OpenAI Whisper represents a significant advancement in automatic speech recognition (ASR) technology, providing robust, multilingual speech-to-text capabilities that are particularly valuable for conversational robotics. The model is trained on a vast dataset of audio and text pairs, enabling it to handle diverse accents, background noise, and speaking styles effectively.
+
+For humanoid robots, Whisper offers several key advantages:
+
+**Multilingual Support**: Whisper natively supports multiple languages without requiring separate models for each language. This enables robots to interact with users speaking different languages without extensive reconfiguration.
+
+**Robustness**: The model is trained on diverse audio conditions, making it more resilient to background noise, acoustic environments, and recording equipment variations common in real-world robot applications.
+
+**Context Awareness**: Whisper can be prompted with context to improve recognition accuracy for specific domains or vocabulary, which is crucial for robotics applications with specialized terminology.
+
+```python
+import whisper
+import numpy as np
+import torch
+import soundfile as sf
+from pydub import AudioSegment
+import io
+import base64
+from typing import Dict, List, Optional, Tuple
+
+class WhisperSpeechRecognizer:
+    def __init__(self, model_size: str = "base", device: str = "cpu"):
+        """
+        Initialize Whisper speech recognizer
+        model_size: "tiny", "base", "small", "medium", "large"
+        device: "cpu", "cuda", "mps"
+        """
+        self.model_size = model_size
+        self.device = device
+        self.model = None
+        self._load_model()
+
+    def _load_model(self):
+        """Load Whisper model"""
+        print(f"Loading Whisper {self.model_size} model...")
+        self.model = whisper.load_model(self.model_size, device=self.device)
+        print(f"Model loaded on {self.device}")
+
+    def preprocess_audio(self, audio_data, sample_rate=16000):
+        """
+        Preprocess audio data for Whisper
+        audio_data: numpy array of audio samples or path to audio file
+        """
+        if isinstance(audio_data, str):
+            # Load from file path
+            audio, sr = sf.read(audio_data)
+        else:
+            # Use provided numpy array
+            audio = audio_data
+            sr = sample_rate
+
+        # Resample if necessary
+        if sr != 16000:
+            import librosa
+            audio = librosa.resample(audio, orig_sr=sr, target_sr=16000)
+
+        # Convert to float32 if needed
+        if audio.dtype != np.float32:
+            audio = audio.astype(np.float32)
+
+        # Normalize audio
+        audio = audio / np.max(np.abs(audio))
+
+        return audio
+
+    def transcribe(self, audio_data, language: Optional[str] = None,
+                   prompt: Optional[str] = None, temperature: float = 0.0) -> Dict:
+        """
+        Transcribe audio using Whisper
+        """
+        # Preprocess audio
+        audio = self.preprocess_audio(audio_data)
+
+        # Prepare options for transcription
+        options = {
+            "language": language,
+            "prompt": prompt,
+            "temperature": temperature,
+            "word_timestamps": True
+        }
+
+        # Perform transcription
+        result = self.model.transcribe(audio, **options)
+
+        # Add additional processing information
+        result['processing_info'] = {
+            "model_size": self.model_size,
+            "device": self.device,
+            "language": language or "detected",
+            "prompt_used": prompt is not None
+        }
+
+        return result
+
+    def transcribe_with_context(self, audio_data, context_phrases: List[str],
+                                language: Optional[str] = None) -> Dict:
+        """
+        Transcribe audio with domain-specific context
+        """
+        # Create a prompt with context phrases
+        context_prompt = f"Context: {', '.join(context_phrases)}. " \
+                        f"Transcribe the following speech accurately."
+
+        return self.transcribe(audio_data, language=language, prompt=context_prompt)
+
+    def continuous_transcription(self, audio_stream, chunk_duration: float = 5.0,
+                                silence_threshold: float = -40) -> List[Dict]:
+        """
+        Perform continuous transcription on an audio stream
+        """
+        transcriptions = []
+
+        # Split stream into chunks and process each
+        for chunk in self._split_audio_stream(audio_stream, chunk_duration):
+            if self._is_silent(chunk, threshold=silence_threshold):
+                continue  # Skip silent chunks
+
+            result = self.transcribe(chunk)
+            if result['text'].strip():  # Only add non-empty transcriptions
+                transcriptions.append(result)
+
+        return transcriptions
+
+    def _split_audio_stream(self, audio_stream, chunk_duration):
+        """
+        Split audio stream into chunks for processing
+        """
+        chunk_size = int(chunk_duration * 16000)  # Assuming 16kHz sample rate
+        for i in range(0, len(audio_stream), chunk_size):
+            yield audio_stream[i:i + chunk_size]
+
+    def _is_silent(self, audio_chunk, threshold=-40):
+        """
+        Check if audio chunk is mostly silent
+        """
+        if len(audio_chunk) == 0:
+            return True
+
+        rms = np.sqrt(np.mean(audio_chunk ** 2))
+        db = 20 * np.log10(rms + 1e-9)  # Add small value to avoid log(0)
+        return db < threshold
+
+    def batch_transcribe(self, audio_files: List[str],
+                        language: Optional[str] = None) -> List[Dict]:
+        """
+        Transcribe multiple audio files efficiently
+        """
+        results = []
+        for audio_file in audio_files:
+            try:
+                result = self.transcribe(audio_file, language=language)
+                results.append(result)
+            except Exception as e:
+                print(f"Error transcribing {audio_file}: {e}")
+                results.append({
+                    'text': '',
+                    'error': str(e),
+                    'audio_file': audio_file
+                })
+
+        return results
+
+# Example usage for robotics application
+class RobotSpeechInterface:
+    def __init__(self):
+        self.speech_recognizer = WhisperSpeechRecognizer(model_size="base")
+        self.conversation_context = []
+        self.known_commands = [
+            "move forward", "turn left", "turn right", "stop",
+            "pick up object", "put down object", "open gripper", "close gripper",
+            "what time is it", "what is your name", "hello", "goodbye"
+        ]
+
+    def process_speech_input(self, audio_data, user_language: str = "en"):
+        """
+        Process speech input from user and return structured command
+        """
+        # Transcribe the speech
+        result = self.speech_recognizer.transcribe_with_context(
+            audio_data,
+            self.known_commands,
+            language=user_language
+        )
+
+        # Extract relevant information
+        transcription = result['text'].strip().lower()
+        confidence = self._estimate_confidence(result)
+
+        # Add to conversation context
+        self.conversation_context.append({
+            'speaker': 'user',
+            'text': transcription,
+            'confidence': confidence,
+            'timestamp': result.get('segments', [{}])[0].get('start', 0) if result.get('segments') else 0
+        })
+
+        # Parse command from transcription
+        command = self._parse_command(transcription)
+
+        return {
+            'transcription': transcription,
+            'confidence': confidence,
+            'command': command,
+            'raw_result': result
+        }
+
+    def _estimate_confidence(self, whisper_result):
+        """
+        Estimate confidence from Whisper's internal metrics
+        """
+        if 'segments' in whisper_result and whisper_result['segments']:
+            # Average the log probabilities as a simple confidence measure
+            logprobs = [seg.get('avg_logprob', 0) for seg in whisper_result['segments']]
+            if logprobs:
+                avg_logprob = sum(logprobs) / len(logprobs)
+                # Convert to confidence (0-1 range)
+                return max(0, min(1, (avg_logprob + 5) / 10))  # Assuming reasonable range
+
+        return 0.5  # Default confidence
+
+    def _parse_command(self, text: str):
+        """
+        Parse natural language text into robot commands
+        """
+        # Simple keyword-based command parsing
+        if "move" in text or "forward" in text:
+            return {"action": "move", "direction": "forward", "magnitude": 1.0}
+        elif "turn left" in text or "left" in text:
+            return {"action": "turn", "direction": "left", "angle": 90.0}
+        elif "turn right" in text or "right" in text:
+            return {"action": "turn", "direction": "right", "angle": 90.0}
+        elif "stop" in text:
+            return {"action": "stop"}
+        elif "pick up" in text or "grasp" in text:
+            return {"action": "grasp", "target": self._extract_object(text)}
+        elif "put down" in text or "release" in text:
+            return {"action": "release"}
+        elif "what time" in text:
+            return {"action": "respond", "response_type": "time_query"}
+        elif "hello" in text or "hi" in text:
+            return {"action": "respond", "response_type": "greeting"}
+        elif "bye" in text or "goodbye" in text:
+            return {"action": "respond", "response_type": "farewell"}
+
+        return {"action": "unknown", "raw_text": text}
+
+    def _extract_object(self, text: str):
+        """
+        Extract object names from text (simple implementation)
+        """
+        # Simple object extraction - in practice, this would use more sophisticated NLP
+        objects = ["object", "item", "thing", "box", "cup", "book", "ball", "toy"]
+        for obj in objects:
+            if obj in text:
+                return obj
+        return "unknown_object"
+
+# Example usage
+robot_interface = RobotSpeechInterface()
+
+# Simulate audio processing (in a real robot, this would come from microphones)
+# For demonstration, we'll create a sample audio array
+sample_audio = np.random.randn(16000 * 3).astype(np.float32)  # 3 seconds of random audio
+
+# Process speech input
+try:
+    result = robot_interface.process_speech_input(sample_audio)
+    print(f"Transcription: {result['transcription']}")
+    print(f"Confidence: {result['confidence']:.2f}")
+    print(f"Command: {result['command']}")
+except Exception as e:
+    print(f"Error processing speech: {e}")
+```
+
+### Real-time Processing Considerations
+
+When implementing Whisper in real-time robotics applications, several considerations are crucial for performance:
+
+**Latency Optimization**: For conversational robots, latency is critical. The system should process audio in real-time or near real-time to maintain natural conversation flow. This often requires processing audio in chunks rather than waiting for complete utterances.
+
+**Memory Management**: Whisper models can be memory-intensive. For embedded robotics applications, careful consideration of model size vs. performance trade-offs is necessary. The "tiny" or "base" models might be more appropriate for resource-constrained robots.
+
+**Vocabulary Specialization**: While Whisper handles general speech well, robotics applications benefit from domain-specific vocabulary. This can be addressed through prompting techniques that guide the model toward expected terminology.
+
+### Integration with Robot Systems
+
+Integrating speech recognition into robot systems requires careful consideration of the overall architecture:
+
+```python
+import asyncio
+import threading
+from queue import Queue, Empty
+import time
+
+class RealTimeSpeechProcessor:
+    def __init__(self, model_size="base", device="cpu"):
+        self.speech_recognizer = WhisperSpeechRecognizer(model_size, device)
+        self.audio_queue = Queue()
+        self.result_queue = Queue()
+        self.is_running = False
+        self.processing_thread = None
+
+        # Configuration for real-time processing
+        self.chunk_duration = 2.0  # Process every 2 seconds
+        self.silence_threshold = -35  # dB
+        self.min_speech_duration = 0.5  # Minimum speech duration to process
+
+    def start_listening(self):
+        """Start real-time audio processing"""
+        self.is_running = True
+        self.processing_thread = threading.Thread(target=self._process_audio_loop)
+        self.processing_thread.start()
+
+    def stop_listening(self):
+        """Stop real-time audio processing"""
+        self.is_running = False
+        if self.processing_thread:
+            self.processing_thread.join()
+
+    def _process_audio_loop(self):
+        """Main processing loop for real-time audio"""
+        buffer = np.array([])
+
+        while self.is_running:
+            try:
+                # Get audio chunk from queue
+                chunk = self.audio_queue.get(timeout=0.1)
+
+                # Add to buffer
+                buffer = np.concatenate([buffer, chunk])
+
+                # Process if buffer is large enough
+                if len(buffer) >= int(self.chunk_duration * 16000):
+                    self._process_buffer(buffer)
+                    buffer = np.array([])  # Reset buffer
+
+            except Empty:
+                continue
+            except Exception as e:
+                print(f"Error in processing loop: {e}")
+
+    def _process_buffer(self, buffer):
+        """Process audio buffer"""
+        if self._is_speech(buffer):
+            # Transcribe the buffer
+            result = self.speech_recognizer.transcribe(buffer)
+            self.result_queue.put(result)
+
+    def _is_speech(self, audio_chunk):
+        """Detect if audio chunk contains speech"""
+        if len(audio_chunk) == 0:
+            return False
+
+        rms = np.sqrt(np.mean(audio_chunk ** 2))
+        db = 20 * np.log10(rms + 1e-9)
+        return db > self.silence_threshold
+
+    def add_audio_chunk(self, chunk):
+        """Add audio chunk to processing queue"""
+        self.audio_queue.put(chunk)
+
+    def get_transcription_result(self):
+        """Get transcription result if available"""
+        try:
+            return self.result_queue.get_nowait()
+        except Empty:
+            return None
+```
+
+## LLM integration for planning (2,000 words)
+
+### Planning Architecture with Large Language Models
+
+Integrating Large Language Models (LLMs) into humanoid robotics planning systems creates opportunities for high-level task planning, natural language command interpretation, and adaptive behavior generation. This integration requires careful consideration of how to bridge the gap between high-level language instructions and low-level robot control.
+
+The planning architecture typically involves multiple layers:
+
+**Command Understanding**: Interpreting natural language commands and converting them to structured task representations.
+
+**Task Decomposition**: Breaking complex tasks into executable subtasks that the robot can perform.
+
+**Constraint Handling**: Managing environmental constraints, safety requirements, and resource limitations.
+
+**Plan Refinement**: Adapting plans based on execution feedback and environmental changes.
+
+```python
+import openai
+import json
+from typing import Dict, List, Optional, Any, Tuple
+from dataclasses import dataclass
+from enum import Enum
+import time
+
+class TaskType(Enum):
+    NAVIGATION = "navigation"
+    MANIPULATION = "manipulation"
+    INTERACTION = "interaction"
+    PERCEPTION = "perception"
+
+@dataclass
+class RobotAction:
+    """Represents a low-level robot action"""
+    action_type: str
+    parameters: Dict[str, Any]
+    duration_estimate: float
+    success_probability: float
+
+@dataclass
+class TaskPlan:
+    """Represents a high-level task plan"""
+    id: str
+    name: str
+    description: str
+    subtasks: List['Subtask']
+    prerequisites: List[str]
+    constraints: Dict[str, Any]
+
+@dataclass
+class Subtask:
+    """Represents a subtask in a plan"""
+    id: str
+    description: str
+    robot_actions: List[RobotAction]
+    dependencies: List[str]
+    completion_criteria: str
+
+class LLMPlanner:
+    def __init__(self, api_key: str, model: str = "gpt-4"):
+        openai.api_key = api_key
+        self.model = model
+        self.robot_capabilities = self._get_robot_capabilities()
+        self.task_history = []
+
+    def _get_robot_capabilities(self) -> Dict[str, Any]:
+        """Define robot capabilities for LLM to understand"""
+        return {
+            "navigation": {
+                "max_speed": 1.0,  # m/s
+                "turning_speed": 0.5,  # rad/s
+                "minimum_turn_radius": 0.3,  # m
+                "localization_accuracy": 0.05  # m
+            },
+            "manipulation": {
+                "arm_reach": 1.2,  # m
+                "payload_capacity": 5.0,  # kg
+                "precision": 0.01,  # m
+                "gripper_types": ["parallel", "suction"]
+            },
+            "perception": {
+                "camera_fov": 60,  # degrees
+                "depth_sensing_range": 5.0,  # m
+                "object_recognition_accuracy": 0.95
+            },
+            "interaction": {
+                "speakers": True,
+                "microphones": True,
+                "display": True,
+                "gesture_capability": True
+            }
+        }
+
+    def plan_task(self, natural_language_command: str,
+                  environment_context: Dict[str, Any]) -> TaskPlan:
+        """
+        Generate a task plan from natural language command
+        """
+        prompt = self._create_planning_prompt(natural_language_command, environment_context)
+
+        try:
+            response = openai.ChatCompletion.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": self._get_planning_system_prompt()},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.1,
+                max_tokens=2000
+            )
+
+            plan_json = self._extract_json_from_response(response.choices[0].message.content)
+            plan = self._deserialize_plan(plan_json)
+
+            # Validate and optimize the plan
+            validated_plan = self._validate_and_optimize_plan(plan)
+
+            # Store in history
+            self.task_history.append({
+                'command': natural_language_command,
+                'plan': validated_plan,
+                'timestamp': time.time()
+            })
+
+            return validated_plan
+
+        except Exception as e:
+            print(f"Error generating plan: {e}")
+            return self._create_fallback_plan(natural_language_command)
+
+    def _create_planning_prompt(self, command: str, context: Dict[str, Any]) -> str:
+        """Create prompt for task planning"""
+        return f"""
+        Human command: "{command}"
+
+        Environment context: {json.dumps(context, indent=2)}
+
+        Robot capabilities: {json.dumps(self.robot_capabilities, indent=2)}
+
+        Please create a detailed task plan that breaks down this command into executable subtasks.
+        Each subtask should be achievable with the robot's capabilities.
+        Return your response as valid JSON with the following structure:
+
+        {{
+            "id": "unique_task_id",
+            "name": "task_name",
+            "description": "brief description",
+            "subtasks": [
+                {{
+                    "id": "subtask_id",
+                    "description": "what the subtask does",
+                    "robot_actions": [
+                        {{
+                            "action_type": "navigation|manipulation|perception|interaction",
+                            "parameters": {{"key": "value"}},
+                            "duration_estimate": 0.0,
+                            "success_probability": 0.0
+                        }}
+                    ],
+                    "dependencies": ["other_subtask_ids"],
+                    "completion_criteria": "how to know this subtask is complete"
+                }}
+            ],
+            "prerequisites": ["list of prerequisites"],
+            "constraints": {{"safety": "...", "timing": "...", "environmental": "..."}}
+        }}
+
+        Make sure the plan is executable with the robot's specific capabilities and constraints.
+        Consider environmental factors from the context.
+        """
+
+    def _get_planning_system_prompt(self) -> str:
+        """System prompt for planning"""
+        return """
+        You are an expert robot task planner. Your role is to convert high-level natural language commands into detailed, executable task plans for a humanoid robot.
+
+        When creating plans:
+        1. Consider the robot's physical capabilities and limitations
+        2. Account for environmental constraints and obstacles
+        3. Break tasks into small, manageable subtasks
+        4. Specify clear completion criteria for each subtask
+        5. Consider dependencies between subtasks
+        6. Include safety and error handling considerations
+        7. Provide realistic duration estimates
+        8. Assess the probability of success for each action
+
+        Always return your plan as valid JSON with the exact structure specified in the user prompt.
+        """
+
+    def _extract_json_from_response(self, response: str) -> Dict[str, Any]:
+        """Extract JSON from LLM response that may contain additional text"""
+        # Look for JSON between ```json and ``` markers, or just JSON
+        import re
+        json_match = re.search(r'```(?:json)?\s*({.*?})\s*```', response, re.DOTALL)
+        if json_match:
+            json_str = json_match.group(1)
+        else:
+            # Try to find JSON directly
+            json_match = re.search(r'({.*?})', response, re.DOTALL)
+            if json_match:
+                json_str = json_match.group(1)
+            else:
+                raise ValueError("No JSON found in response")
+
+        return json.loads(json_str)
+
+    def _deserialize_plan(self, plan_json: Dict[str, Any]) -> TaskPlan:
+        """Convert JSON plan to TaskPlan object"""
+        subtasks = []
+        for subtask_data in plan_json.get('subtasks', []):
+            robot_actions = [
+                RobotAction(
+                    action_type=action['action_type'],
+                    parameters=action['parameters'],
+                    duration_estimate=action.get('duration_estimate', 1.0),
+                    success_probability=action.get('success_probability', 0.9)
+                )
+                for action in subtask_data.get('robot_actions', [])
+            ]
+
+            subtask = Subtask(
+                id=subtask_data['id'],
+                description=subtask_data['description'],
+                robot_actions=robot_actions,
+                dependencies=subtask_data.get('dependencies', []),
+                completion_criteria=subtask_data.get('completion_criteria', 'unknown')
+            )
+            subtasks.append(subtask)
+
+        return TaskPlan(
+            id=plan_json['id'],
+            name=plan_json['name'],
+            description=plan_json['description'],
+            subtasks=subtasks,
+            prerequisites=plan_json.get('prerequisites', []),
+            constraints=plan_json.get('constraints', {})
+        )
+
+    def _validate_and_optimize_plan(self, plan: TaskPlan) -> TaskPlan:
+        """Validate and optimize the generated plan"""
+        # Check if all required capabilities are available
+        for subtask in plan.subtasks:
+            for action in subtask.robot_actions:
+                if not self._check_capability_availability(action):
+                    # Handle unavailable capability
+                    plan = self._handle_unavailable_capability(plan, action)
+
+        # Optimize execution order based on dependencies
+        optimized_subtasks = self._optimize_subtask_order(plan.subtasks)
+        plan.subtasks = optimized_subtasks
+
+        return plan
+
+    def _check_capability_availability(self, action: RobotAction) -> bool:
+        """Check if the robot has the capability to perform the action"""
+        if action.action_type == "navigation":
+            return "navigation" in self.robot_capabilities
+        elif action.action_type == "manipulation":
+            return "manipulation" in self.robot_capabilities
+        elif action.action_type == "perception":
+            return "perception" in self.robot_capabilities
+        elif action.action_type == "interaction":
+            return "interaction" in self.robot_capabilities
+        return False
+
+    def _handle_unavailable_capability(self, plan: TaskPlan, action: RobotAction) -> TaskPlan:
+        """Handle cases where robot lacks capability for an action"""
+        # Replace unavailable action with available alternative or skip
+        # This is a simplified approach - in practice, this would involve more sophisticated handling
+        print(f"Warning: Robot lacks capability for {action.action_type}")
+        return plan
+
+    def _optimize_subtask_order(self, subtasks: List[Subtask]) -> List[Subtask]:
+        """Optimize subtask execution order based on dependencies"""
+        # Topological sort based on dependencies
+        ordered_subtasks = []
+        remaining_subtasks = subtasks[:]
+
+        while remaining_subtasks:
+            ready_subtasks = [
+                subtask for subtask in remaining_subtasks
+                if all(dep_id in [s.id for s in ordered_subtasks] for dep_id in subtask.dependencies)
+            ]
+
+            if not ready_subtasks:
+                # Circular dependency detected
+                print("Warning: Circular dependency detected in subtasks")
+                break
+
+            # Add first ready subtask to ordered list
+            ordered_subtasks.append(ready_subtasks[0])
+            remaining_subtasks.remove(ready_subtasks[0])
+
+        return ordered_subtasks
+
+    def _create_fallback_plan(self, command: str) -> TaskPlan:
+        """Create a basic fallback plan when LLM fails"""
+        return TaskPlan(
+            id="fallback_" + str(int(time.time())),
+            name="fallback_task",
+            description=f"Basic plan for: {command}",
+            subtasks=[
+                Subtask(
+                    id="understanding_phase",
+                    description="Attempt to understand user command",
+                    robot_actions=[RobotAction("interaction", {"command": command}, 5.0, 0.9)],
+                    dependencies=[],
+                    completion_criteria="Command understood or clarification requested"
+                )
+            ],
+            prerequisites=[],
+            constraints={"safety": "ask for clarification if unsure", "timing": "no strict deadline"}
+        )
+
+    def adapt_plan_during_execution(self, current_plan: TaskPlan,
+                                  execution_feedback: Dict[str, Any]) -> TaskPlan:
+        """
+        Adapt the plan based on execution feedback
+        """
+        feedback_context = json.dumps(execution_feedback, indent=2)
+
+        prompt = f"""
+        Current plan: {json.dumps(self._serialize_plan(current_plan), indent=2)}
+
+        Execution feedback: {feedback_context}
+
+        Based on the execution feedback, adapt the plan as needed.
+        Consider the following:
+        1. Which subtasks failed or encountered issues
+        2. Environmental changes that weren't anticipated
+        3. New information that affects the plan
+        4. Safety concerns that arose
+
+        Return an adapted plan in the same JSON format.
+        If the original plan is still valid, return it unchanged.
+        """
+
+        try:
+            response = openai.ChatCompletion.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": self._get_adaptation_system_prompt()},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.1,
+                max_tokens=2000
+            )
+
+            adapted_plan_json = self._extract_json_from_response(response.choices[0].message.content)
+            return self._deserialize_plan(adapted_plan_json)
+
+        except Exception as e:
+            print(f"Error adapting plan: {e}")
+            return current_plan  # Return original plan if adaptation fails
+
+    def _get_adaptation_system_prompt(self) -> str:
+        """System prompt for plan adaptation"""
+        return """
+        You are adapting a robot task plan based on execution feedback. Your goal is to modify the plan to address issues encountered during execution while preserving successful elements.
+
+        When adapting:
+        1. Identify which parts of the plan succeeded and should be preserved
+        2. Modify parts that encountered problems
+        3. Consider alternative approaches when original approach failed
+        4. Add safety measures if safety issues were encountered
+        5. Update timing estimates based on actual performance
+        6. Maintain the overall task objective
+
+        Return the adapted plan in the same JSON format as the original.
+        """
+
+    def _serialize_plan(self, plan: TaskPlan) -> Dict[str, Any]:
+        """Serialize plan to dictionary for JSON conversion"""
+        return {
+            "id": plan.id,
+            "name": plan.name,
+            "description": plan.description,
+            "subtasks": [
+                {
+                    "id": subtask.id,
+                    "description": subtask.description,
+                    "robot_actions": [
+                        {
+                            "action_type": action.action_type,
+                            "parameters": action.parameters,
+                            "duration_estimate": action.duration_estimate,
+                            "success_probability": action.success_probability
+                        }
+                        for action in subtask.robot_actions
+                    ],
+                    "dependencies": subtask.dependencies,
+                    "completion_criteria": subtask.completion_criteria
+                }
+                for subtask in plan.subtasks
+            ],
+            "prerequisites": plan.prerequisites,
+            "constraints": plan.constraints
+        }
+
+# Example usage
+class RobotExecutionManager:
+    def __init__(self, llm_planner: LLMPlanner):
+        self.planner = llm_planner
+        self.current_plan = None
+        self.execution_history = []
+
+    def execute_command(self, command: str, environment_context: Dict[str, Any]):
+        """Execute a natural language command"""
+        print(f"Planning for command: {command}")
+
+        # Generate plan
+        plan = self.planner.plan_task(command, environment_context)
+        self.current_plan = plan
+
+        print(f"Generated plan with {len(plan.subtasks)} subtasks")
+
+        # Execute plan (simulated)
+        self._execute_plan(plan)
+
+    def _execute_plan(self, plan: TaskPlan):
+        """Execute the plan (simulated)"""
+        for i, subtask in enumerate(plan.subtasks):
+            print(f"Executing subtask {i+1}/{len(plan.subtasks)}: {subtask.description}")
+
+            # Simulate execution
+            execution_feedback = self._simulate_subtask_execution(subtask)
+
+            # Log execution
+            self.execution_history.append({
+                'subtask_id': subtask.id,
+                'feedback': execution_feedback,
+                'timestamp': time.time()
+            })
+
+            # Check if adaptation is needed
+            if execution_feedback.get('success') is False:
+                print(f"Subtask failed, adapting plan...")
+                self.current_plan = self.planner.adapt_plan_during_execution(
+                    self.current_plan,
+                    execution_feedback
+                )
+                # Continue with adapted plan...
+
+    def _simulate_subtask_execution(self, subtask: Subtask) -> Dict[str, Any]:
+        """Simulate subtask execution and return feedback"""
+        # In real implementation, this would call actual robot control functions
+        import random
+
+        # Simulate success/failure based on success probability
+        success = random.random() < subtask.robot_actions[0].success_probability if subtask.robot_actions else True
+
+        return {
+            'subtask_id': subtask.id,
+            'success': success,
+            'duration': subtask.robot_actions[0].duration_estimate if subtask.robot_actions else 1.0,
+            'error': None if success else "Simulated execution error",
+            'environment_changes': [] if success else ["obstacle_detected"]
+        }
+
+# Example usage
+try:
+    # Initialize planner (you would need a real OpenAI API key)
+    # For demonstration, we'll show the structure
+    print("LLM Planner example structure shown above")
+    print("Note: This example requires a valid OpenAI API key to run fully")
+except:
+    print("OpenAI library not available or API key not set")
+
+print("LLM integration code structure shown above")
+```
+
+### Safety and Constraint Handling
+
+When integrating LLMs with robotics, safety is paramount. The system must ensure that generated plans are safe for both the robot and humans in the environment.
+
+### Prompt Engineering for Robots
+
+Effective prompt engineering is crucial for reliable LLM performance in robotics applications. Prompts must be specific to the robot's capabilities and the task domain.
+
+## Multi-modal interaction (1,500 words)
+
+### Vision-Language Integration
+
+Multi-modal interaction in robotics combines visual perception with language understanding to create more natural and intuitive human-robot interaction. This integration allows robots to understand and respond to commands that reference visual elements in their environment.
+
+The key components of vision-language integration include:
+
+**Visual Question Answering**: Answering questions about the visual environment using both perception and language models.
+
+**Grounded Language Understanding**: Understanding language commands that reference visual objects or locations.
+
+**Visual Command Following**: Executing commands that require visual perception to identify targets.
+
+```python
+import torch
+import torchvision.transforms as transforms
+from PIL import Image
+import openai
+from typing import Dict, List, Any
+import numpy as np
+
+class VisionLanguageIntegrator:
+    def __init__(self, clip_model_name="ViT-B/32", device="cpu"):
+        import clip
+        self.clip_model, self.clip_preprocess = clip.load(clip_model_name, device=device)
+        self.device = device
+
+        # For demonstration, we'll also integrate with a vision-language model
+        # This could be BLIP, CLIP-ViL, or similar models
+        self.vision_language_model = None
+        self._setup_vision_language_model()
+
+    def _setup_vision_language_model(self):
+        """
+        Setup vision-language model for understanding images and text together
+        In practice, this might involve models like BLIP, GIT, or other vision-language models
+        """
+        # Placeholder for vision-language model setup
+        # For now, we'll use a combination of CLIP for image-text matching
+        # and GPT for language processing
+        pass
+
+    def visual_qa(self, image: Image.Image, question: str) -> str:
+        """
+        Answer questions about an image
+        """
+        # Preprocess image
+        image_input = self.clip_preprocess(image).unsqueeze(0).to(self.device)
+
+        # Encode question using CLIP text encoder
+        text_input = torch.cat([clip.tokenize(question)]).to(self.device)
+
+        with torch.no_grad():
+            # Get image and text features
+            image_features = self.clip_model.encode_image(image_input)
+            text_features = self.clip_model.encode_text(text_input)
+
+            # Calculate similarity
+            similarity = (100.0 * image_features @ text_features.T).softmax(dim=-1)
+            similarity_score = similarity[0][0].item()
+
+        # For more complex QA, we would use a dedicated VQA model
+        # For now, we'll provide a basic response based on similarity
+        if similarity_score > 0.2:  # Threshold for relevance
+            return f"I can see something related to '{question}' with confidence {similarity_score:.2f}"
+        else:
+            return f"I don't see anything clearly related to '{question}'"
+
+    def grounded_language_understanding(self, image: Image.Image, command: str) -> Dict[str, Any]:
+        """
+        Understand a language command that references objects in the image
+        """
+        # Identify potential objects in the command
+        object_keywords = self._extract_object_keywords(command)
+
+        # Use CLIP to find most similar objects in the image
+        candidates = self._find_object_candidates(image, object_keywords)
+
+        # Select the most likely target based on context
+        target_object = self._select_target_object(command, candidates)
+
+        return {
+            'command': command,
+            'target_object': target_object,
+            'candidates': candidates,
+            'confidence': target_object.get('confidence', 0.0) if target_object else 0.0
+        }
+
+    def _extract_object_keywords(self, text: str) -> List[str]:
+        """
+        Extract potential object names from text
+        In practice, this would use NLP techniques like POS tagging and named entity recognition
+        """
+        # Simple keyword extraction for demonstration
+        # In practice, use proper NLP libraries
+        import re
+        words = re.findall(r'\b\w+\b', text.lower())
+
+        # Common object categories
+        object_categories = [
+            'object', 'item', 'thing', 'box', 'cup', 'bottle', 'book', 'phone',
+            'ball', 'toy', 'chair', 'table', 'door', 'window', 'person', 'robot'
+        ]
+
+        return [word for word in words if word in object_categories]
+
+    def _find_object_candidates(self, image: Image.Image, keywords: List[str]) -> List[Dict[str, Any]]:
+        """
+        Find potential object candidates in the image using CLIP
+        """
+        # Preprocess image
+        image_input = self.clip_preprocess(image).unsqueeze(0).to(self.device)
+
+        # Create text descriptions for each keyword
+        text_descriptions = [f"a photo of a {keyword}" for keyword in keywords]
+
+        # Tokenize text descriptions
+        text_inputs = torch.cat([clip.tokenize(desc) for desc in text_descriptions]).to(self.device)
+
+        with torch.no_grad():
+            # Get features
+            image_features = self.clip_model.encode_image(image_input)
+            text_features = self.clip_model.encode_text(text_inputs)
+
+            # Calculate similarities
+            similarities = (100.0 * image_features @ text_features.T).softmax(dim=-1)
+            similarity_scores = similarities[0].cpu().numpy()
+
+        # Create candidate list
+        candidates = []
+        for i, (keyword, score) in enumerate(zip(keywords, similarity_scores)):
+            candidates.append({
+                'object': keyword,
+                'similarity_score': float(score),
+                'text_description': text_descriptions[i]
+            })
+
+        # Sort by similarity
+        candidates.sort(key=lambda x: x['similarity_score'], reverse=True)
+        return candidates
+
+    def _select_target_object(self, command: str, candidates: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """
+        Select the most appropriate target object based on the command
+        """
+        if not candidates:
+            return None
+
+        # Use the highest scoring candidate as default
+        # In practice, this would involve more sophisticated reasoning
+        target = candidates[0]
+
+        # Additional processing could include:
+        # - Spatial reasoning (e.g., "the red cup on the table")
+        # - Contextual reasoning (e.g., "the object I'm pointing to")
+        # - Multi-modal attention mechanisms
+
+        return target
+
+    def describe_image(self, image: Image.Image) -> str:
+        """
+        Generate a natural language description of an image
+        """
+        # This would typically use a vision-to-text model like BLIP or GIT
+        # For demonstration, we'll use a simplified approach with CLIP
+
+        # Define common scene categories to classify the image
+        scene_categories = [
+            "indoor scene", "outdoor scene", "kitchen", "living room", "office",
+            "bedroom", "garden", "street", "park", "restaurant"
+        ]
+
+        # Preprocess image
+        image_input = self.clip_preprocess(image).unsqueeze(0).to(self.device)
+        text_inputs = torch.cat([clip.tokenize(f"a photo of {cat}") for cat in scene_categories]).to(self.device)
+
+        with torch.no_grad():
+            image_features = self.clip_model.encode_image(image_input)
+            text_features = self.clip_model.encode_text(text_inputs)
+
+            similarities = (100.0 * image_features @ text_features.T).softmax(dim=-1)
+            best_match_idx = similarities[0].argmax().item()
+
+        scene_type = scene_categories[best_match_idx]
+        confidence = similarities[0][best_match_idx].item()
+
+        return f"This appears to be an image of a {scene_type} with confidence {confidence:.2f}"
+
+    def multi_modal_command_interpretation(self, image: Image.Image, command: str) -> Dict[str, Any]:
+        """
+        Interpret a command using both image and text information
+        """
+        # Get visual context
+        visual_context = self.describe_image(image)
+
+        # Get object grounding
+        grounding_result = self.grounded_language_understanding(image, command)
+
+        # Combine information for final interpretation
+        interpretation = {
+            'command': command,
+            'visual_context': visual_context,
+            'grounding_result': grounding_result,
+            'actionable_target': grounding_result.get('target_object'),
+            'confidence': grounding_result.get('confidence', 0.0)
+        }
+
+        return interpretation
+
+class MultiModalRobotInterface:
+    def __init__(self):
+        self.vision_language_integrator = VisionLanguageIntegrator()
+        self.command_history = []
+
+    def process_visual_command(self, image: Image.Image, command: str) -> Dict[str, Any]:
+        """
+        Process a command that requires both visual and linguistic understanding
+        """
+        print(f"Processing visual command: '{command}'")
+
+        # Get multi-modal interpretation
+        interpretation = self.vision_language_integrator.multi_modal_command_interpretation(
+            image, command
+        )
+
+        # Generate robot action plan based on interpretation
+        action_plan = self._generate_action_plan(interpretation)
+
+        # Add to history
+        self.command_history.append({
+            'command': command,
+            'interpretation': interpretation,
+            'action_plan': action_plan,
+            'timestamp': time.time()
+        })
+
+        return {
+            'interpretation': interpretation,
+            'action_plan': action_plan,
+            'success': action_plan is not None
+        }
+
+    def _generate_action_plan(self, interpretation: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """
+        Generate an action plan based on multi-modal interpretation
+        """
+        command = interpretation['command']
+        target_object = interpretation['actionable_target']
+
+        # Simple rule-based action planning for demonstration
+        # In practice, this would use more sophisticated planning algorithms
+        if "pick up" in command.lower() or "grasp" in command.lower():
+            if target_object:
+                return [{
+                    'action': 'navigation',
+                    'target_object': target_object['object'],
+                    'description': f'Navigate to the {target_object["object"]}'
+                }, {
+                    'action': 'manipulation',
+                    'target_object': target_object['object'],
+                    'description': f'Grasp the {target_object["object"]}'
+                }]
+            else:
+                return [{
+                    'action': 'query',
+                    'description': 'Could not identify the target object. Please specify which object to pick up.'
+                }]
+
+        elif "move to" in command.lower() or "go to" in command.lower():
+            return [{
+                'action': 'navigation',
+                'description': 'Navigate to the specified location'
+            }]
+
+        elif "show me" in command.lower() or "what is" in command.lower():
+            return [{
+                'action': 'perception',
+                'description': 'Analyze the image and provide information'
+            }]
+
+        # Default action
+        return [{
+            'action': 'query',
+            'description': 'Could not understand the command. Please rephrase.'
+        }]
+
+# Example usage
+robot_interface = MultiModalRobotInterface()
+
+# Create a sample image (in practice, this would come from robot cameras)
+# For demonstration, we'll create a blank image
+sample_image = Image.new('RGB', (224, 224), color='blue')
+
+command = "Pick up the red cup on the table"
+
+result = robot_interface.process_visual_command(sample_image, command)
+
+print(f"Command interpretation result:")
+print(f"  Command: {result['interpretation']['command']}")
+print(f"  Visual context: {result['interpretation']['visual_context']}")
+print(f"  Target object: {result['interpretation']['grounding_result'].get('target_object')}")
+print(f"  Action plan: {result['action_plan']}")
+```
+
+### Cross-Modal Attention Mechanisms
+
+Cross-modal attention mechanisms allow the system to focus on relevant visual elements when processing language, and vice versa. This creates a more coherent understanding of multi-modal inputs.
+
+### Human-Robot Communication Flow
+
+Effective multi-modal interaction requires a natural communication flow that seamlessly combines visual and linguistic modalities, allowing humans to interact with robots using their natural communication style.

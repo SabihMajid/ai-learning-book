@@ -1,0 +1,276 @@
+---
+sidebar_position: 3
+title: ROS2 Publisher Implementation
+---
+
+# ROS2 Publisher Implementation
+
+Implementing publishers in ROS2 can be approached at different complexity levels. This tutorial shows how to create publishers from basic to advanced implementations.
+
+import CodeExamplePersona from '@site/src/components/CodeExamplePersona';
+
+## Basic Publisher
+
+<CodeExamplePersona title="Simple Publisher Example" language="python" defaultLevel="beginner">
+  <div level="beginner">
+
+  ```python
+  import rclpy
+  from rclpy.node import Node
+  from std_msgs.msg import String
+
+  class SimplePublisher(Node):
+      def __init__(self):
+          super().__init__('simple_publisher')
+          self.publisher = self.create_publisher(String, 'topic', 10)
+          self.timer = self.create_timer(0.5, self.timer_callback)
+          self.i = 0
+
+      def timer_callback(self):
+          msg = String()
+          msg.data = f'Hello World: {self.i}'
+          self.publisher.publish(msg)
+          self.get_logger().info(f'Publishing: "{msg.data}"')
+          self.i += 1
+
+  def main(args=None):
+      rclpy.init(args=args)
+      node = SimplePublisher()
+      rclpy.spin(node)
+      node.destroy_node()
+      rclpy.shutdown()
+
+  if __name__ == '__main__':
+      main()
+  ```
+
+  </div>
+
+  <div level="intermediate">
+
+  ```python
+  import rclpy
+  from rclpy.node import Node
+  from std_msgs.msg import String
+  from rclpy.qos import QoSProfile, QoSHistoryPolicy, QoSReliabilityPolicy
+
+  class IntermediatePublisher(Node):
+      def __init__(self):
+          super().__init__('intermediate_publisher')
+          
+          # Create QoS profile for different types of data
+          qos_profile = QoSProfile(
+              depth=10,
+              history=QoSHistoryPolicy.RMW_QOS_HISTORY_POLICY_KEEP_LAST,
+              reliability=QoSReliabilityPolicy.RMW_QOS_POLICY_RELIABILITY_BEST_EFFORT
+          )
+          
+          self.publisher = self.create_publisher(String, 'intermediate_topic', qos_profile)
+          self.timer = self.create_timer(0.1, self.timer_callback)
+          self.counter = 0
+
+      def timer_callback(self):
+          msg = String()
+          msg.data = f'Intermediate message {self.counter}'
+          
+          # Add timestamp and additional metadata
+          timestamp = self.get_clock().now().seconds_nanoseconds()
+          msg.data += f' | Time: {timestamp[0]}.{timestamp[1]}'
+          
+          self.publisher.publish(msg)
+          self.get_logger().info(f'Published: {msg.data}')
+          self.counter += 1
+
+  def main(args=None):
+      rclpy.init(args=args)
+      
+      # Create node with specific parameters
+      node = IntermediatePublisher()
+      
+      try:
+          rclpy.spin(node)
+      except KeyboardInterrupt:
+          node.get_logger().info('Interrupted by user')
+      finally:
+          node.destroy_node()
+          rclpy.shutdown()
+
+  if __name__ == '__main__':
+      main()
+  ```
+
+  </div>
+
+  <div level="advanced">
+
+  ```python
+  import rclpy
+  from rclpy.node import Node
+  from std_msgs.msg import String
+  from rclpy.qos import QoSProfile, QoSDurabilityPolicy, QoSHistoryPolicy, QoSReliabilityPolicy
+  from rclpy.parameter import Parameter
+  from threading import Lock
+  import json
+  from datetime import datetime
+
+  class AdvancedPublisher(Node):
+      def __init__(self):
+          super().__init__('advanced_publisher')
+          
+          # Declare parameters with constraints
+          self.declare_parameter('publish_rate', 10.0)
+          self.declare_parameter('message_prefix', 'ADVANCED')
+          self.declare_parameter('enable_compression', False)
+          
+          # Initialize message counter and lock
+          self.message_counter = 0
+          self._lock = Lock()
+          
+          # Create multiple publishers for different QoS requirements
+          self.reliable_publisher = self.create_publisher(
+              String, 
+              'reliable_topic', 
+              self._create_qos_profile('reliable')
+          )
+          
+          self.best_effort_publisher = self.create_publisher(
+              String, 
+              'best_effort_topic', 
+              self._create_qos_profile('best_effort')
+          )
+          
+          # Create timer based on parameter value
+          self.update_publish_rate()
+          
+          # Add parameter callback for dynamic updates
+          self.add_on_set_parameters_callback(self.parameter_callback)
+
+      def _create_qos_profile(self, profile_type):
+          """Create different QoS profiles based on type"""
+          if profile_type == 'reliable':
+              return QoSProfile(
+                  depth=10,
+                  history=QoSHistoryPolicy.RMW_QOS_HISTORY_POLICY_KEEP_LAST,
+                  reliability=QoSReliabilityPolicy.RMW_QOS_POLICY_RELIABILITY_RELIABLE,
+                  durability=QoSDurabilityPolicy.RMW_QOS_POLICY_DURABILITY_VOLATILE
+              )
+          else:  # best_effort
+              return QoSProfile(
+                  depth=5,
+                  history=QoSHistoryPolicy.RMW_QOS_HISTORY_POLICY_KEEP_LAST,
+                  reliability=QoSReliabilityPolicy.RMW_QOS_POLICY_RELIABILITY_BEST_EFFORT,
+                  durability=QoSDurabilityPolicy.RMW_QOS_POLICY_DURABILITY_VOLATILE
+              )
+
+      def update_publish_rate(self):
+          """Update the timer rate based on parameter"""
+          publish_rate = self.get_parameter('publish_rate').value
+          period = 1.0 / publish_rate if publish_rate > 0 else 0.1
+          
+          # Cancel existing timer if it exists
+          if hasattr(self, 'timer'):
+              self.timer.cancel()
+          
+          self.timer = self.create_timer(period, self.timer_callback)
+
+      def timer_callback(self):
+          """Publish messages with metadata"""
+          with self._lock:
+              # Create rich message content
+              message_data = {
+                  'id': self.message_counter,
+                  'timestamp': datetime.now().isoformat(),
+                  'prefix': self.get_parameter('message_prefix').value,
+                  'counter': self.message_counter,
+                  'system_info': {
+                      'node_name': self.get_name(),
+                      'clock': str(self.get_clock().now()),
+                      'memory_usage': 'low'  # Simplified
+                  }
+              }
+              
+              # Create and publish messages
+              msg = String()
+              msg.data = json.dumps(message_data, separators=(',', ':'))
+              
+              self.reliable_publisher.publish(msg)
+              self.best_effort_publisher.publish(msg)
+              
+              self.get_logger().debug(f'Published advanced message #{self.message_counter}')
+              self.message_counter += 1
+
+      def parameter_callback(self, params):
+          """Handle parameter changes"""
+          from rclpy.parameter_service import SetParametersResult
+
+          for param in params:
+              if param.name == 'publish_rate' and param.type_ == Parameter.Type.PARAMETER_DOUBLE:
+                  if param.value > 0:
+                      self.update_publish_rate()
+                      self.get_logger().info(f'Updated publish rate to: {param.value}')
+                      return SetParametersResult(successful=True)
+                  else:
+                      self.get_logger().warn('Invalid publish_rate value, must be positive')
+                      return SetParametersResult(successful=False)
+              elif param.name == 'message_prefix':
+                  self.get_logger().info(f'Updated message prefix to: {param.value}')
+
+          return SetParametersResult(successful=True)
+
+  def main(args=None):
+      rclpy.init(args=args)
+      
+      try:
+          node = AdvancedPublisher()
+          
+          # Example of setting parameters programmatically
+          node.set_parameters([
+              Parameter('publish_rate', Parameter.Type.PARAMETER_DOUBLE, 5.0),
+              Parameter('message_prefix', Parameter.Type.PARAMETER_STRING, 'ROBOT_DATA')
+          ])
+          
+          rclpy.spin(node)
+          
+      except KeyboardInterrupt:
+          node.get_logger().info('Shutting down advanced publisher node')
+      except Exception as e:
+          node.get_logger().error(f'Error occurred: {e}')
+      finally:
+          node.destroy_node()
+          rclpy.shutdown()
+
+  if __name__ == '__main__':
+      main()
+  ```
+
+  </div>
+</CodeExamplePersona>
+
+## Key Concepts
+
+### Beginner Level
+- Basic publisher structure
+- Simple message publishing
+- Timer-based publishing
+
+### Intermediate Level
+- QoS profiles for different communication requirements
+- Parameter handling
+- Error handling and resource management
+
+### Advanced Level
+- Multiple publishers with different QoS requirements
+- Dynamic parameter updates
+- Message metadata and structured data
+- Thread safety considerations
+- Advanced node management
+
+## Running the Examples
+
+To run these examples:
+
+1. Save the code to a Python file (e.g., `publisher_examples.py`)
+2. Make sure you have ROS2 installed and sourced
+3. Run using: `python3 publisher_examples.py`
+
+Each level builds on the previous one, adding more sophisticated features and patterns.

@@ -1,0 +1,559 @@
+---
+title: "AI-بہتر بنانے والا روبوٹ کنیمیٹکس"
+subtitle: "روبوٹک مینوپولیٹرز کے لیے فارورڈ اور انورس کنیمیٹکس کے لیے مشین لرننگ اور AI تکنیکیں"
+---
+
+# AI-بہتر بنانے والا روبوٹ کنیمیٹکس
+
+کنیمیٹکس حرکت کا مطالعہ ہے بغیر یہ دیکھے کہ حرکت کو کیا قوتیں متحرک کر رہی ہیں۔ جدید روبوٹکس میں، مصنوعی ذہانت کی تکنیکیں روایتی کنیمیٹک طریقے کو بہتر بناتی ہیں تاکہ درستگی میں اضافہ کیا جا سکے، حقیقی دنیا کے عدم یقینیات کو سنبھالا جا سکے، اور آپریشنل تجربے سے سیکھا جا سکے۔ روبوٹکس میں، کنیمیٹکس روبوٹ کے جوڑ متغیرات اور اس کے اینڈ ایفیکٹر کی پوزیشن اور سمت کے درمیان تعلق کا مطالعہ کرتا ہے۔
+
+## کنیمیٹکس میں AI کا تعارف
+
+روایتی کنیمیٹک کے نقطہ نظر درست ریاضی کے ماڈلز اور جیومیٹرک رشتے پر منحصر ہیں۔ AI-بہتر بنانے والا کنیمیٹکس مشین لرننگ اور نیورل نیٹ ورکس کو شامل کرتا ہے تاکہ:
+- کنیمیٹک پیرامیٹرز میں عدم یقینی کو سنبھالنا
+- ماڈل کی درستگی کو بہتر بنانے کے لیے اصل روبوٹ کی کارکردگی سے سیکھنا
+- روبوٹ میکانکس میں پہننے اور تبدیلیوں کے مطابق اپنے آپ کو ڈھالنا
+- انورس کنیمیٹکس کے مسائل کو زیادہ کارآمد انداز میں حل کرنا
+- پیچیدہ منظرناموں میں موشن منصوبہ بندی کو بہتر بنانا
+
+### روایتی vs. AI-بیسڈ کنیمیٹکس
+
+```python
+import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.preprocessing import PolynomialFeatures
+
+class KinematicsComparison:
+    def __init__(self):
+        self.traditional_model = None
+        self.ai_model = LinearRegression()
+        self.is_ai_trained = False
+        self.ai_features_transformer = PolynomialFeatures(degree=2)
+
+    def traditional_forward_kinematics(self, joint_angles):
+        """روایتی فارورڈ کنیمیٹکس نقطہ نظر"
+        # سادہ 2-DOF پلینر مینوپولیٹر
+        a1, a2 = 1.0, 1.0  # لنک کی لمبائیاں
+        theta1, theta2 = joint_angles[0], joint_angles[1]
+
+        # اینڈ ایفیکٹر کی پوزیشن کا حساب کریں
+        x = a1 * np.cos(theta1) + a2 * np.cos(theta1 + theta2)
+        y = a1 * np.sin(theta1) + a2 * np.sin(theta1 + theta2)
+
+        return np.array([x, y])
+
+    def ai_enhanced_forward_kinematics(self, joint_angles):
+        """AI-بہتر بنانے والا فارورڈ کنیمیٹکس نقطہ نظر"
+        # روایتی ماڈل سے بنیاد پریڈکشن حاصل کریں
+        base_prediction = self.traditional_forward_kinematics(joint_angles)
+
+        # سیکھی گئی غلطیوں کی بنیاد پر AI اصلاح لاگو کریں
+        if self.is_ai_trained:
+            # AI اصلاح ماڈل کے لیے خصوصیات تیار کریں
+            features = np.array(joint_angles).reshape(1, -1)
+            features = self.ai_features_transformer.transform(features)
+
+            # روایتی ماڈل میں اصلاح لاگو کریں
+            correction = self.ai_model.predict(features)[0]  # مختصر ماڈل
+            corrected_position = base_prediction + correction * 0.01  # چھوٹا اصلاحیہ عنصر
+            return corrected_position
+
+        return base_prediction
+
+# مثال کا استعمال
+kinematics = KinematicsComparison()
+joint_angles = [np.pi/4, np.pi/6]
+traditional_result = kinematics.traditional_forward_kinematics(joint_angles)
+print(f"Traditional FK: {traditional_result}")
+```
+
+## AI بہتری کے ساتھ فارورڈ کنیمیٹکس
+
+فارورڈ کنیمیٹکس اینڈ ایفیکٹر کی پوزیشن اور سمت کا حساب لگانے کا عمل ہے جو جوڑ کے زاویوں اور جوڑ کے پیرامیٹرز کے دیکھتے ہوئے کیا جاتا ہے۔ AI اس عمل کو ماڈل کی غلطیوں اور عدم یقینی کے لیے اصلاح سیکھنے کے ذریعے بہتر بنا سکتا ہے۔
+
+### AI-بہتر بنانے والے DH پیرامیٹرز
+
+```python
+import numpy as np
+from sklearn.ensemble import RandomForestRegressor
+
+class AIDHKinematics:
+    def __init__(self):
+        self.dh_params = {'a': [], 'alpha': [], 'd': [], 'theta': []}
+        self.ai_correction_model = RandomForestRegressor(n_estimators=50)
+        self.is_trained = False
+        self.correction_history = []
+
+    def dh_transform(self, a, alpha, d, theta):
+        """DH ٹرانسفارمیشن میٹرکس کا حساب کریں"
+        ct = np.cos(theta)
+        st = np.sin(theta)
+        ca = np.cos(alpha)
+        sa = np.sin(alpha)
+
+        T = np.array([
+            [ct, -st*ca, st*sa, a*ct],
+            [st, ct*ca, -ct*sa, a*st],
+            [0, sa, ca, d],
+            [0, 0, 0, 1]
+        ])
+        return T
+
+    def forward_kinematics_ai(self, joint_angles, base_position=None):
+        """
+        AI-بیسڈ غلطی کی اصلاح کے ساتھ فارورڈ کنیمیٹکس
+        joint_angles: جوڑ کے زاویوں کی فہرست
+        base_position: اختیاری بیس ٹرانسفارمیشن
+        """
+        if base_position is None:
+            T_total = np.eye(4)  # شناخت میٹرکس
+        else:
+            T_total = base_position.copy()
+
+        # ہر جوڑ کے لیے DH ٹرانسفارمیشنز لاگو کریں
+        for i, angle in enumerate(joint_angles):
+            # مختصر DH پیرامیٹرز استعمال کریں (روبوٹ کی وضاحت سے سیکھا جا سکتا ہے)
+            a = 1.0  # لنک کی لمبائی
+            alpha = 0.0  # ٹوسٹ اینگل
+            d = 0.0    # لنک آف سیٹ
+            theta = angle  # جوڑ اینگل
+
+            # ٹرانسفارمیشن لاگو کریں
+            T_joint = self.dh_transform(a, alpha, d, theta)
+            T_total = T_total @ T_joint
+
+        # AI اصلاح اگر دستیاب ہو
+        if self.is_trained:
+            # AI اصلاح کے لیے خصوصیات تیار کریں
+            features = np.concatenate([
+                joint_angles,
+                [np.sum(joint_angles)],  # اضافی خصوصیات
+                [np.std(joint_angles)]
+            ]).reshape(1, -1)
+
+            # AI-بیسڈ پوزیشن اصلاح لاگو کریں
+            position_correction = self.ai_correction_model.predict(features)[0]
+            T_total[0, 3] += position_correction[0] * 0.001  # چھوٹی اصلاح
+            T_total[1, 3] += position_correction[1] * 0.001
+            T_total[2, 3] += position_correction[2] * 0.001
+
+        return T_total
+
+    def train_ai_correction(self, training_data):
+        """
+        کنیمیٹکس کی غلطیوں کو درست کرنے کے لیے AI ماڈل کو تربیت دیں
+        training_data: [joint_angles, measured_position, calculated_position] کی فہرست
+        """
+        features = []
+        corrections = []
+
+        for joint_angles, measured_pos, calculated_pos in training_data:
+            # غلطی کا حساب اصلاح کی ضرورت کے طور پر کریں
+            error = np.array(measured_pos) - np.array(calculated_pos)
+
+            # خصوصیات تیار کریں
+            feature_row = np.concatenate([
+                joint_angles,
+                [np.sum(joint_angles)],
+                [np.std(joint_angles)]
+            ])
+
+            features.append(feature_row)
+            corrections.append(error[:3])  # پوزیشن اصلاح استعمال کریں (سمت نہیں)
+
+        features = np.array(features)
+        corrections = np.array(corrections)
+
+        self.ai_correction_model.fit(features, corrections)
+        self.is_trained = True
+
+# مثال کا استعمال
+ai_kinematics = AIDHKinematics()
+joint_angles = [np.pi/4, np.pi/6, np.pi/3]
+
+# AI اصلاح کے بغیر فارورڈ کنیمیٹکس
+T_basic = ai_kinematics.forward_kinematics_ai(joint_angles)
+print(f"End-effector pose (basic): {T_basic[:3, 3]}")
+
+# تربیت کا ڈیٹا روبوٹ کی پیمائش سے آئے گا
+# training_data = [
+#     ([0, 0, 0], [2.0, 0.0, 0.1], [2.0, 0.0, 0.0]),  # measured vs calculated
+#     # ... more training examples
+# ]
+# ai_kinematics.train_ai_correction(training_data)
+```
+
+## AI-بیسڈ انورس کنیمیٹکس
+
+انورس کنیمیٹکس کو نیورل نیٹ ورکس، جینیٹک الگورتھم، اور ریفورسمنٹ لرننگ جیسی AI تکنیکوں کے استعمال سے کافی حد تک بہتر کیا جا سکتا ہے:
+
+### انورس کنیمیٹکس کے لیے نیورل نیٹ ورک نقطہ نظر
+
+```python
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.optim as optim
+
+class InverseKinematicsNet(nn.Module):
+    def __init__(self, input_size=3, hidden_size=64, output_size=3):
+        super(InverseKinematicsNet, self).__init__()
+        self.fc1 = nn.Linear(input_size, hidden_size)
+        self.fc2 = nn.Linear(hidden_size, hidden_size)
+        self.fc3 = nn.Linear(hidden_size, hidden_size)
+        self.fc4 = nn.Linear(hidden_size, output_size)
+        self.relu = nn.ReLU()
+        self.dropout = nn.Dropout(0.1)
+
+    def forward(self, x):
+        x = self.relu(self.fc1(x))
+        x = self.dropout(x)
+        x = self.relu(self.fc2(x))
+        x = self.dropout(x)
+        x = self.relu(self.fc3(x))
+        x = self.fc4(x)
+        return x
+
+class AINeuralIK:
+    def __init__(self):
+        self.net = InverseKinematicsNet()
+        self.optimizer = optim.Adam(self.net.parameters(), lr=0.001)
+        self.criterion = nn.MSELoss()
+        self.is_trained = False
+
+    def forward_kinematics(self, joint_angles):
+        """3-DOF پلینر مینوپولیٹر کے لیے سادہ فارورڈ کنیمیٹکس"
+        a1, a2, a3 = 1.0, 0.8, 0.6  # لنک کی لمبائیاں
+        theta1, theta2, theta3 = joint_angles[0], joint_angles[1], joint_angles[2]
+
+        # ہر جوڑ کی پوزیشن کا حساب کریں
+        x1 = a1 * np.cos(theta1)
+        y1 = a1 * np.sin(theta1)
+
+        x2 = x1 + a2 * np.cos(theta1 + theta2)
+        y2 = y1 + a2 * np.sin(theta1 + theta2)
+
+        x3 = x2 + a3 * np.cos(theta1 + theta2 + theta3)
+        y3 = y2 + a3 * np.sin(theta1 + theta2 + theta3)
+
+        return np.array([x3, y3, theta1 + theta2 + theta3])  # x, y, orientation
+
+    def generate_training_data(self, num_samples=10000):
+        """بے ترتیب جوڑ کے زاویوں کو نمونہ بنانے کے ذریعے تربیت کا ڈیٹا بنائیں"
+        joint_angles_list = []
+        end_effector_positions_list = []
+
+        for _ in range(num_samples):
+            # بے ترتیب جوڑ کے زاویے
+            joint_angles = np.random.uniform(-np.pi, np.pi, 3)
+
+            # مطابق اینڈ ایفیکٹر پوزیشن کا حساب کریں
+            end_pos = self.forward_kinematics(joint_angles)
+
+            joint_angles_list.append(joint_angles)
+            end_effector_positions_list.append(end_pos)
+
+        return np.array(joint_angles_list), np.array(end_effector_positions_list)
+
+    def train(self, epochs=1000):
+        """انورس کنیمیٹکس کے لیے نیورل نیٹ ورک کو تربیت دیں"
+        # تربیت کا ڈیٹا تیار کریں
+        joint_angles, end_positions = self.generate_training_data()
+
+        # PyTorch ٹینسرز میں تبدیل کریں
+        X = torch.FloatTensor(end_positions)
+        y = torch.FloatTensor(joint_angles)
+
+        # تربیت کا لوپ
+        for epoch in range(epochs):
+            self.optimizer.zero_grad()
+            outputs = self.net(X)
+            loss = self.criterion(outputs, y)
+            loss.backward()
+            self.optimizer.step()
+
+            if epoch % 200 == 0:
+                print(f'Epoch [{epoch}/{epochs}], Loss: {loss.item():.6f}')
+
+        self.is_trained = True
+        print("Neural network trained for inverse kinematics")
+
+    def inverse_kinematics(self, target_position):
+        """ہدف کی پوزیشن کے لیے جوڑ کے زاویے تلاش کرنے کے لیے تربیت شدہ نیورل نیٹ ورک استعمال کریں"
+        if not self.is_trained:
+            print("Model not trained yet. Training first...")
+            self.train()
+
+        # ہدف کی پوزیشن کو ٹینسر میں تبدیل کریں
+        target_tensor = torch.FloatTensor(target_position).unsqueeze(0)
+
+        # نیورل نیٹ ورک سے جوڑ کے زاویے حاصل کریں
+        with torch.no_grad():
+            joint_angles = self.net(target_tensor).numpy()[0]
+
+        return joint_angles
+
+# مثال کا استعمال
+neural_ik = AINeuralIK()
+
+# نیورل نیٹ ورک کو تربیت دینے کے لیے تبصرہ ہٹائیں (یہ کچھ لمحے لیتا ہے)
+# neural_ik.train(epochs=300)
+
+# نمائش کے مقاصد کے لیے، سادہ طریقہ کا استعمال کرتے ہوئے IK کا حساب کریں
+def simple_inverse_kinematics(x, y, l1=1.0, l2=0.8):
+    """2-DOF پلینر مینوپولیٹر کے لیے سادہ انورس کنیمیٹکس"
+    # ہدف تک اصل کے فاصلے کا حساب کریں
+    r = np.sqrt(x**2 + y**2)
+
+    # چیک کریں کہ آیا ہدف تک پہنچنا ممکن ہے
+    if r > l1 + l2:
+        # ہدف بہت دور، ہدف کی طرف مکمل طور پر بڑھیں
+        theta1 = np.arctan2(y, x)
+        theta2 = 0
+        return np.array([theta1, theta2, 0])
+    elif r < abs(l1 - l2):
+        # ہدف بہت قریب، غیر قابل تکمیل
+        return np.array([0, 0, 0])  # گھر کی پوزیشن پر واپس لوٹیں
+
+    # جوڑ کے زاویے تلاش کرنے کے لیے کوسائنز کا قانون استعمال کریں
+    cos_theta2 = (l1**2 + l2**2 - r**2) / (2 * l1 * l2)
+    theta2 = np.arccos(np.clip(cos_theta2, -1, 1))
+
+    k1 = l1 + l2 * np.cos(theta2)
+    k2 = l2 * np.sin(theta2)
+    theta1 = np.arctan2(y, x) - np.arctan2(k2, k1)
+
+    return np.array([theta1, theta2, 0])
+
+# مثال: (1.2, 0.8) پر ہدف کے لیے جوڑ کے زاویے تلاش کریں
+target_pos = np.array([1.2, 0.8, 0])  # x, y, orientation
+joint_angles = simple_inverse_kinematics(target_pos[0], target_pos[1])
+print(f"Target position: {target_pos[:2]}")
+print(f"Required joint angles: {joint_angles[:2]}")
+
+# فارورڈ کنیمیٹکس کے ساتھ تصدیق کریں
+fk_result = neural_ik.forward_kinematics(joint_angles)
+print(f"Forward kinematics result: {fk_result[:2]}")
+```
+
+## ڈیمونسٹریشن سے AI-بیسڈ کنیمیٹک لرننگ
+
+روبوٹس براہ راست انسانی ڈیمونسٹریشن سے کنیمیٹک نمونے سیکھ سکتے ہیں:
+
+```python
+import numpy as np
+from sklearn.gaussian_process import GaussianProcessRegressor
+from sklearn.gaussian_process.kernels import RBF, WhiteKernel
+
+class KinematicLearning:
+    def __init__(self):
+        # یقینیت از سیکھنے کے لیے گاؤسین عمل استعمال کریں
+        kernel = RBF(length_scale=1.0, length_scale_bounds=(1e-2, 1e3)) + \
+                 WhiteKernel(noise_level=1, noise_level_bounds=(1e-10, 1e+1))
+        self.gp_model = GaussianProcessRegressor(kernel=kernel, n_restarts_optimizer=10)
+        self.is_trained = False
+        self.demo_data = []
+
+    def record_demonstration(self, start_pos, end_pos, joint_config):
+        """کنیمیٹک ڈیمونسٹریشن ریکارڈ کریں"
+        # موومنٹ پیٹرن محفوظ کریں
+        demo_entry = {
+            'start_pos': np.array(start_pos),
+            'end_pos': np.array(end_pos),
+            'joint_config': np.array(joint_config),
+            'movement_vector': np.array(end_pos) - np.array(start_pos)
+        }
+        self.demo_data.append(demo_entry)
+
+    def train_from_demonstrations(self):
+        """ڈیمونسٹریشن ڈیٹا پر ماڈل کو تربیت دیں"
+        if len(self.demo_data) < 3:
+            print("تربیت کے لیے کم از کم 3 ڈیمونسٹریشن کی ضرورت ہے")
+            return
+
+        # خصوصیات اور ہدف تیار کریں
+        features = []
+        targets = []
+
+        for demo in self.demo_data:
+            # خصوصیت: ابتدائی پوزیشن + موومنٹ ویکٹر
+            feature = np.concatenate([demo['start_pos'], demo['movement_vector']])
+            target = demo['joint_config']
+
+            features.append(feature)
+            targets.append(target)
+
+        X = np.array(features)
+        y = np.array(targets)
+
+        # گاؤسین عمل ماڈل کو تربیت دیں
+        self.gp_model.fit(X, y)
+        self.is_trained = True
+        print(f"{len(self.demo_data)} ڈیمونسٹریشن پر تربیت یافتہ")
+
+    def predict_kinematics(self, start_pos, target_pos):
+        """ابتدائی سے ہدف تک موومنٹ کے لیے جوڑ کی تشکیل کی پیشن گوئی کریں"
+        if not self.is_trained:
+            print("ماڈل تربیت یافتہ نہیں. پیشن گوئی ممکن نہیں.")
+            return None
+
+        # خصوصیت تیار کریں
+        movement_vector = np.array(target_pos) - np.array(start_pos)
+        feature = np.concatenate([start_pos, movement_vector]).reshape(1, -1)
+
+        # جوڑ کی تشکیل کی پیشن گوئی کریں
+        predicted_joints, std_dev = self.gp_model.predict(feature, return_std=True)
+
+        return predicted_joints[0], std_dev
+
+    def adapt_kinematics(self, start_pos, target_pos, actual_joints):
+        """نئے مشاہدے کی بنیاد پر ماڈل کو اڈاپٹ کریں"
+        self.record_demonstration(start_pos, target_pos, actual_joints)
+        self.train_from_demonstrations()
+
+# مثال کا استعمال
+kinematic_learner = KinematicLearning()
+
+# کچھ ڈیمونسٹریشن ریکارڈ کریں
+kinematic_learner.record_demonstration([0, 0], [1, 0], [0.5, 0.2, -0.1])
+kinematic_learner.record_demonstration([0, 0], [0, 1], [1.2, -0.3, 0.2])
+kinematic_learner.record_demonstration([1, 0], [1, 1], [0.8, 0.5, 0.0])
+
+# ماڈل کو تربیت دیں
+kinematic_learner.train_from_demonstrations()
+
+# ایک نئے موومنٹ کے لیے پیشن گوئی کریں
+start = [0, 0]
+target = [0.5, 0.5]
+predicted_joints, uncertainty = kinematic_learner.predict_kinematics(start, target)
+
+print(f"Movement from {start} to {target}")
+print(f"Predicted joint angles: {predicted_joints}")
+print(f"Prediction uncertainty: {uncertainty}")
+```
+
+## AI-بہتر بنانے والا ٹریجیکٹری منصوبہ بندی
+
+AI تکنیکیں ٹریجیکٹری کو بہتر بناتی ہیں اور حقیقی دنیا کے رکاوٹوں کے مطابق اپنے آپ کو ڈھالتی ہیں:
+
+```python
+import numpy as np
+from scipy.optimize import minimize
+from sklearn.cluster import KMeans
+
+class AITrajectoryPlanner:
+    def __init__(self):
+        self.waypoint_clusters = None
+        self.obstacle_avoidance_model = None
+        self.learning_rate = 0.1
+
+    def plan_trajectory_ai(self, start_pos, end_pos, obstacles=None, num_waypoints=5):
+        """AI-بہتر بنانے والے نقطہ نظر کا استعمال کرتے ہوئے ٹریجیکٹری کی منصوبہ بندی کریں"
+        # ابتدائی ویپوائنٹس تیار کریں (سیدھی لکیر راہ)
+        waypoints = []
+        for i in range(num_waypoints + 1):
+            t = i / num_waypoints
+            wp = start_pos + t * (end_pos - start_pos)
+            waypoints.append(wp)
+
+        waypoints = np.array(waypoints)
+
+        # AI-بہتر بنانے والی ٹریجیکٹری کی تکمیل
+        if obstacles is not None and len(obstacles) > 0:
+            waypoints = self._avoid_obstacles_ai(waypoints, obstacles)
+
+        return waypoints
+
+    def _avoid_obstacles_ai(self, waypoints, obstacles):
+        """AI-بیسڈ رکاوٹ سے بچاؤ"
+        # ہینڈلنگ کے لیے رکاوٹوں کو مناسب فارمیٹ میں تبدیل کریں
+        obstacle_centers = np.array([[obs['x'], obs['y']] for obs in obstacles])
+        obstacle_radii = np.array([obs['radius'] for obs in obstacles])
+
+        # رکاوٹوں سے بچنے کے لیے ویپوائنٹس کو بہتر بنائیں
+        optimized_waypoints = waypoints.copy()
+
+        for i, wp in enumerate(waypoints):
+            if i == 0 or i == len(waypoints) - 1:  # ابتدائی/اختتامی نقاط نہیں ہٹائیں
+                continue
+
+            # رکاوٹوں سے رد عمل کی طاقتیں کا حساب کریں
+            total_force = np.array([0.0, 0.0])
+
+            for obs_center, obs_radius in zip(obstacle_centers, obstacle_radii):
+                direction_to_obs = wp - obs_center
+                distance_to_obs = np.linalg.norm(direction_to_obs)
+
+                if distance_to_obs < obs_radius * 2:  # اثر بخش زون کے اندر
+                    # رد عمل کی طاقت کا حساب کریں (معکوس مربع قانون)
+                    force_magnitude = 1.0 / max(0.1, distance_to_obs)**2
+                    force_direction = direction_to_obs / distance_to_obs  # رکاوٹ سے دور
+                    force = force_magnitude * force_direction
+                    total_force += force
+
+            # ویپوائنٹ کو ایڈجسٹ کرنے کے لیے طاقت لاگو کریں
+            if np.linalg.norm(total_force) > 0.1:  # صرف اگر کافی طاقت ہو
+                optimized_waypoints[i] += self.learning_rate * total_force
+
+        return optimized_waypoints
+
+    def learn_optimal_paths(self, path_history):
+        """کامیاب راہ کی انجام دہی کے تاریخ سے سیکھیں"
+        # کامیاب راہوں سے ویپوائنٹس نکالیں
+        all_waypoints = []
+        for path in path_history:
+            all_waypoints.extend(path)
+
+        if len(all_waypoints) > 10:  # کافی ڈیٹا کی ضرورت ہے
+            # عام طور پر استعمال ہونے والے راستوں کی شناخت کے لیے ویپوائنٹس کو کلاسٹر کریں
+            all_waypoints = np.array(all_waypoints)
+            n_clusters = min(20, len(all_waypoints) // 2)  # معقول تعداد میں کلاسٹرز
+            kmeans = KMeans(n_clusters=n_clusters, random_state=42)
+            kmeans.fit(all_waypoints)
+
+            self.waypoint_clusters = kmeans
+            print(f"{n_clusters} عام راہ کے نمونے سیکھے گئے")
+
+    def get_expert_waypoints(self, start_pos, end_pos):
+        """سیکھے گئے نمونوں کی بنیاد پر ویپوائنٹس تجویز کریں"
+        if self.waypoint_clusters is None:
+            return None  # کوئی سیکھے گئے نمونے نہیں
+
+        # اس ابتدائی-اختتامی جوڑی کے لیے متعلقہ کلاسٹرز تلاش کریں
+        cluster_centers = self.waypoint_clusters.cluster_centers_
+
+        # سادہ انتخاب: ابتدائی اور اختتام کے درمیان سینٹرز تلاش کریں
+        suggested_waypoints = []
+        start_end_line = end_pos - start_pos
+
+        for center in cluster_centers:
+            # چیک کریں کہ آیا سینٹر تقریباً ابتدائی اور اختتام کے درمیان ہے
+            vec_to_center = center - start_pos
+            projection = np.dot(vec_to_center, start_end_line) / np.dot(start_end_line, start_end_line)
+
+            if 0.2 < projection < 0.8:  # راہ کے 20% اور 80% کے درمیان
+                suggested_waypoints.append(center)
+
+        return np.array(suggested_waypoints)
+
+# مثال کا استعمال
+planner = AITrajectoryPlanner()
+
+# کچھ رکاوٹیں [x, y, radius] کی وضاحت کریں
+obstacles = [
+    {'x': 1.0, 'y': 1.0, 'radius': 0.3},
+    {'x': 2.0, 'y': 0.5, 'radius': 0.2}
+]
+
+# ٹریجیکٹری کی منصوبہ بندی کریں
+start_pos = np.array([0.0, 0.0])
+end_pos = np.array([3.0, 2.0])
+trajectory = planner.plan_trajectory_ai(start_pos, end_pos, obstacles)
+
+print(f"Trajectory points: {len(trajectory)}")
+for i, point in enumerate(trajectory):
+    print(f"  Waypoint {i}: ({point[0]:.2f}, {point[1]:.2f})")
+
+# راہ کے تاریخ سے سیکھنے کی شبیہ سازی کریں
+path_history = [np.array([[0,0], [1, 0.5], [2, 1], [3, 2]])]
+planner.learn_optimal_paths(path_history)

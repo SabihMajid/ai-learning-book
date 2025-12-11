@@ -1,0 +1,28 @@
+{
+  "id": "beginner/ros2-basics-urdu",
+  "title": "ROS2 بنیادی اصول - اردو",
+  "description": "## روبوٹ آپریٹنگ سسٹم 2 (ROS2) کے بنیادی اصول",
+  "source": "@site/docs/beginner/02-ros2-basics-urdu.mdx",
+  "sourceDirName": "beginner",
+  "slug": "/beginner/ros2-basics-urdu",
+  "permalink": "/docs/beginner/ros2-basics-urdu",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Sabhi-Irfan/robotics-book/docs/beginner/02-ros2-basics-urdu.mdx",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 5,
+  "frontMatter": {
+    "sidebar_position": 5,
+    "title": "ROS2 بنیادی اصول - اردو"
+  },
+  "sidebar": "tutorialSidebar",
+  "previous": {
+    "title": "Basic ROS2 Concepts",
+    "permalink": "/docs/beginner/basic-concepts"
+  },
+  "next": {
+    "title": "Nodes and Topics",
+    "permalink": "/docs/beginner/nodes-topics"
+  }
+}

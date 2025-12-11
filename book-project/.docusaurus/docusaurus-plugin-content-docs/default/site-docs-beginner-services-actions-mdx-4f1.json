@@ -1,0 +1,28 @@
+{
+  "id": "beginner/services-actions",
+  "title": "Services and Actions in ROS2",
+  "description": "In this section, we'll explore Services and Actions in ROS2, which provide different communication patterns compared to topics.",
+  "source": "@site/docs/beginner/services-actions.mdx",
+  "sourceDirName": "beginner",
+  "slug": "/beginner/services-actions",
+  "permalink": "/docs/beginner/services-actions",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Sabhi-Irfan/robotics-book/docs/beginner/services-actions.mdx",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 3,
+  "frontMatter": {
+    "sidebar_label": "Services and Actions",
+    "sidebar_position": 3
+  },
+  "sidebar": "tutorialSidebar",
+  "previous": {
+    "title": "Nodes and Topics",
+    "permalink": "/docs/beginner/nodes-topics"
+  },
+  "next": {
+    "title": "Parameters",
+    "permalink": "/docs/beginner/parameters"
+  }
+}

@@ -1,0 +1,602 @@
+---
+title: "Artificial Intelligence in Robotics"
+subtitle: "Machine learning, neural networks, and AI algorithms for intelligent robotic systems"
+---
+
+# Artificial Intelligence in Robotics
+
+Artificial Intelligence (AI) has become a fundamental component of modern robotics, enabling robots to make intelligent decisions, learn from experience, and adapt to dynamic environments. This chapter explores how AI techniques are integrated into robotic systems to create intelligent, autonomous agents.
+
+## Introduction to AI in Robotics
+
+AI in robotics combines traditional robotics with machine learning, computer vision, natural language processing, and other AI techniques to create systems that can perceive, reason, learn, and act intelligently in complex environments.
+
+### Key AI Technologies in Robotics
+
+- **Machine Learning**: Algorithms that allow robots to learn from data and experience
+- **Deep Learning**: Neural networks for complex pattern recognition and decision making
+- **Computer Vision**: AI-powered visual perception for navigation and object recognition
+- **Natural Language Processing**: Enabling human-robot interaction through language
+- **Reinforcement Learning**: Learning optimal behaviors through interaction with the environment
+
+## Machine Learning for Robotics
+
+Machine learning enables robots to improve their performance over time by learning from experience rather than following only pre-programmed instructions.
+
+### Supervised Learning
+
+Supervised learning uses labeled training data to learn mappings from inputs to outputs:
+
+```python
+import numpy as np
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+
+class RobotClassifier:
+    def __init__(self):
+        self.model = RandomForestClassifier(n_estimators=100)
+        self.is_trained = False
+    
+    def train(self, features, labels):
+        """Train the model with labeled data"""
+        X_train, X_test, y_train, y_test = train_test_split(
+            features, labels, test_size=0.2, random_state=42
+        )
+        self.model.fit(X_train, y_train)
+        accuracy = self.model.score(X_test, y_test)
+        print(f"Model accuracy: {accuracy:.2f}")
+        self.is_trained = True
+    
+    def predict(self, features):
+        """Predict labels for new features"""
+        if not self.is_trained:
+            raise ValueError("Model must be trained first")
+        return self.model.predict(features)
+
+# Example: Classify terrain types based on sensor readings
+terrain_features = np.array([
+    [0.1, 0.8, 0.2, 1.5],  # [roughness, friction, slope, texture]
+    [0.5, 0.3, 0.1, 0.2], 
+    [0.9, 0.1, 0.05, 2.1],
+    [0.2, 0.7, 0.3, 1.2]
+])
+terrain_labels = np.array(['grass', 'gravel', 'concrete', 'grass'])
+
+classifier = RobotClassifier()
+classifier.train(terrain_features, terrain_labels)
+```
+
+### Unsupervised Learning
+
+Unsupervised learning discovers patterns in data without labeled examples:
+
+```python
+from sklearn.cluster import KMeans
+import numpy as np
+
+class NavigationPatternLearner:
+    def __init__(self, n_clusters=3):
+        self.kmeans = KMeans(n_clusters=n_clusters)
+        self.is_fitted = False
+    
+    def learn_patterns(self, navigation_data):
+        """Learn common navigation patterns from unlabeled data"""
+        self.kmeans.fit(navigation_data)
+        self.is_fitted = True
+        
+        # Return cluster centers (typical navigation patterns)
+        return self.kmeans.cluster_centers_
+    
+    def classify_new_data(self, new_data):
+        """Classify new navigation data into learned patterns"""
+        if not self.is_fitted:
+            raise ValueError("Model must be fitted first")
+        return self.kmeans.predict(new_data)
+
+# Example: Learn common human walking patterns for navigation
+walking_patterns = np.array([
+    [1.2, 0.8, 1.5],  # [speed, stride_length, direction_change]
+    [0.9, 0.7, 1.2],
+    [1.5, 0.9, 1.8],
+    [1.1, 0.85, 1.4],
+    [0.8, 0.6, 1.0]
+])
+
+learner = NavigationPatternLearner()
+patterns = learner.learn_patterns(walking_patterns)
+print(f"Learned {len(patterns)} navigation patterns")
+```
+
+## Deep Learning for Robotics
+
+Deep learning uses artificial neural networks with multiple layers to learn complex representations from data.
+
+### Convolutional Neural Networks (CNNs)
+
+CNNs are particularly effective for computer vision tasks in robotics:
+
+```python
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class RobotVisionCNN(nn.Module):
+    def __init__(self, num_classes=10):
+        super(RobotVisionCNN, self).__init__()
+        # Convolutional layers for feature extraction
+        self.conv1 = nn.Conv2d(3, 32, kernel_size=3, padding=1)
+        self.conv2 = nn.Conv2d(32, 64, kernel_size=3, padding=1)
+        self.conv3 = nn.Conv2d(64, 128, kernel_size=3, padding=1)
+        
+        # Pooling layer
+        self.pool = nn.MaxPool2d(2, 2)
+        
+        # Fully connected layers for classification
+        self.fc1 = nn.Linear(128 * 3 * 3, 512)  # Assuming 24x24 input -> 3x3 after pooling
+        self.fc2 = nn.Linear(512, num_classes)
+        self.dropout = nn.Dropout(0.5)
+    
+    def forward(self, x):
+        # Feature extraction
+        x = self.pool(F.relu(self.conv1(x)))  # 24x24 -> 12x12
+        x = self.pool(F.relu(self.conv2(x)))  # 12x12 -> 6x6
+        x = self.pool(F.relu(self.conv3(x)))  # 6x6 -> 3x3
+        
+        # Flatten for classification
+        x = x.view(-1, 128 * 3 * 3)
+        
+        # Classification
+        x = F.relu(self.fc1(x))
+        x = self.dropout(x)
+        x = self.fc2(x)
+        return x
+
+# Example usage
+# model = RobotVisionCNN(num_classes=5)  # 5 object classes
+# input_tensor = torch.randn(1, 3, 24, 24)  # batch_size=1, 3 channels, 24x24 image
+# output = model(input_tensor)
+```
+
+### Recurrent Neural Networks (RNNs)
+
+RNNs are useful for tasks involving sequential data, such as robot trajectory planning:
+
+```python
+import torch
+import torch.nn as nn
+
+class RobotPathLSTM(nn.Module):
+    def __init__(self, input_size, hidden_size, output_size, num_layers=1):
+        super(RobotPathLSTM, self).__init__()
+        self.hidden_size = hidden_size
+        self.num_layers = num_layers
+        
+        self.lstm = nn.LSTM(input_size, hidden_size, num_layers, batch_first=True)
+        self.fc = nn.Linear(hidden_size, output_size)
+    
+    def forward(self, x):
+        # Initialize hidden state
+        h0 = torch.zeros(self.num_layers, x.size(0), self.hidden_size)
+        c0 = torch.zeros(self.num_layers, x.size(0), self.hidden_size)
+        
+        # LSTM forward pass
+        out, _ = self.lstm(x, (h0, c0))
+        
+        # Predict next position for each time step
+        out = self.fc(out)
+        return out
+
+# Example: Predict robot trajectory based on past positions
+# model = RobotPathLSTM(input_size=2, hidden_size=50, output_size=2)  # 2D positions
+# past_trajectory = torch.randn(1, 10, 2)  # 10 past positions in 2D
+# predicted_trajectory = model(past_trajectory)
+```
+
+## Reinforcement Learning in Robotics
+
+Reinforcement learning (RL) enables robots to learn optimal behaviors through interaction with their environment.
+
+### Q-Learning for Robot Control
+
+```python
+import numpy as np
+import random
+
+class QLearningRobot:
+    def __init__(self, state_space_size, action_space_size, learning_rate=0.1, 
+                 discount_factor=0.95, exploration_rate=1.0, 
+                 exploration_decay=0.995, min_exploration_rate=0.01):
+        self.q_table = np.zeros((state_space_size, action_space_size))
+        self.lr = learning_rate
+        self.gamma = discount_factor
+        self.epsilon = exploration_rate
+        self.epsilon_decay = exploration_decay
+        self.min_epsilon = min_exploration_rate
+        self.action_space = list(range(action_space_size))
+    
+    def choose_action(self, state):
+        """Choose action using epsilon-greedy policy"""
+        if random.uniform(0, 1) < self.epsilon:
+            # Explore: random action
+            return random.choice(self.action_space)
+        else:
+            # Exploit: best known action
+            return np.argmax(self.q_table[state, :])
+    
+    def learn(self, state, action, reward, next_state):
+        """Update Q-table based on experience"""
+        best_next_action = np.argmax(self.q_table[next_state, :])
+        td_target = reward + self.gamma * self.q_table[next_state, best_next_action]
+        td_error = td_target - self.q_table[state, action]
+        self.q_table[state, action] += self.lr * td_error
+        
+        # Decay exploration rate
+        self.epsilon = max(self.min_epsilon, self.epsilon * self.epsilon_decay)
+
+# Example: Simple grid navigation with obstacles
+def example_navigation():
+    # State space: 10x10 grid (100 states)
+    # Action space: up, down, left, right (4 actions)
+    robot = QLearningRobot(state_space_size=100, action_space_size=4)
+    
+    # Training loop (simplified)
+    for episode in range(1000):
+        state = 0  # Start at position 0
+        for step in range(50):  # Max 50 steps per episode
+            action = robot.choose_action(state)
+            # In a real implementation, this would involve
+            # executing the action and observing the environment
+            next_state = min(99, state + random.choice([-10, 10, -1, 1]))  # Simplified
+            reward = 10 if next_state == 99 else -0.1  # Reward for reaching goal
+            
+            robot.learn(state, action, reward, next_state)
+            state = next_state
+            
+            if state == 99:  # Reached goal
+                break
+    
+    return robot
+```
+
+## AI Planning and Decision Making
+
+AI planning algorithms help robots make high-level decisions and plan sequences of actions.
+
+### Hierarchical Task Network (HTN) Planning
+
+```python
+class HTNPlanner:
+    def __init__(self):
+        self.primitive_tasks = {
+            'move_to': self._move_to,
+            'pick_up': self._pick_up,
+            'place': self._place,
+            'open_door': self._open_door
+        }
+    
+    def plan(self, goal, state):
+        """Plan a sequence of tasks to achieve the goal"""
+        if goal == 'move_and_pick':
+            return [
+                ('move_to', state['object_location']),
+                ('pick_up', state['object_id'])
+            ]
+        elif goal == 'delivery':
+            return [
+                ('move_to', state['object_location']),
+                ('pick_up', state['object_id']),
+                ('move_to', state['delivery_location']),
+                ('place', state['object_id'])
+            ]
+        else:
+            return []
+    
+    def _move_to(self, location):
+        print(f"Moving to {location}")
+        return True
+    
+    def _pick_up(self, object_id):
+        print(f"Picking up {object_id}")
+        return True
+    
+    def _place(self, object_id):
+        print(f"Placing {object_id}")
+        return True
+    
+    def _open_door(self, door_id):
+        print(f"Opening door {door_id}")
+        return True
+
+# Example usage
+planner = HTNPlanner()
+state = {
+    'object_location': 'kitchen_counter',
+    'object_id': 'mug',
+    'delivery_location': 'dining_table'
+}
+plan = planner.plan('delivery', state)
+print("Generated plan:")
+for task in plan:
+    print(f"  {task}")
+```
+
+## Computer Vision with AI
+
+Computer vision is a critical AI component for robot perception:
+
+```python
+import cv2
+import numpy as np
+
+class AIVisionSystem:
+    def __init__(self):
+        # We'll use a pre-trained object detection model for this example
+        self.object_classes = ['person', 'robot', 'table', 'chair', 'cup']
+    
+    def detect_objects(self, image):
+        """Detect objects in the image (simplified implementation)"""
+        # In practice, you would use a pre-trained model like YOLO or SSD
+        # This is a simplified version for demonstration
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        
+        # Simple contour detection as an example
+        _, binary = cv2.threshold(gray, 127, 255, cv2.THRESH_BINARY)
+        contours, _ = cv2.findContours(binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        
+        objects = []
+        for contour in contours:
+            area = cv2.contourArea(contour)
+            if area > 100:  # Filter small contours
+                x, y, w, h = cv2.boundingRect(contour)
+                # Classify based on shape/size
+                if w > h * 1.5:
+                    obj_class = 'table'  # Horizontal object
+                elif h > w * 1.5:
+                    obj_class = 'person'  # Vertical object
+                else:
+                    obj_class = 'cup'  # Square-like object
+                
+                objects.append({
+                    'class': obj_class,
+                    'bbox': (x, y, w, h),
+                    'confidence': 0.8
+                })
+        
+        return objects
+    
+    def track_object(self, image, object_bbox):
+        """Track a specific object across frames"""
+        x, y, w, h = object_bbox
+        # Simple tracking by keeping object ROI
+        object_roi = image[y:y+h, x:x+w]
+        return object_roi
+
+# Example usage
+# vision_system = AIVisionSystem()
+# image = cv2.imread('robot_view.jpg')
+# detected_objects = vision_system.detect_objects(image)
+# for obj in detected_objects:
+#     print(f"Detected {obj['class']} with confidence {obj['confidence']:.2f}")
+```
+
+## Natural Language Processing for HRI
+
+Human-robot interaction benefits from NLP techniques:
+
+```python
+import re
+
+class NLPUtterance:
+    def __init__(self):
+        self.intent_patterns = {
+            'navigation': [
+                r'move to (.+)',
+                r'go to (.+)',
+                r'go (.+)',
+                r'take me to (.+)'
+            ],
+            'manipulation': [
+                r'pick up (.+)',
+                r'grab (.+)',
+                r'get (.+)',
+                r'collect (.+)'
+            ],
+            'status': [
+                r'what can you do',
+                r'help',
+                r'what are you',
+                r'tell me about yourself'
+            ]
+        }
+    
+    def parse_intent(self, text):
+        """Parse user intent from natural language text"""
+        text = text.lower().strip()
+        
+        for intent, patterns in self.intent_patterns.items():
+            for pattern in patterns:
+                match = re.search(pattern, text)
+                if match:
+                    return intent, match.group(1) if match.groups() else None
+        
+        return 'unknown', None
+    
+    def execute_intent(self, intent, entity):
+        """Execute parsed intent"""
+        if intent == 'navigation':
+            return f"Planning path to {entity}..."
+        elif intent == 'manipulation':
+            return f"Attempting to pick up {entity}..."
+        elif intent == 'status':
+            return "I am a robot assistant capable of navigation and manipulation."
+        else:
+            return "I don't understand that command."
+
+# Example usage
+nlp = NLPUtterance()
+commands = [
+    "Go to the kitchen",
+    "Pick up the red cup",
+    "What can you do?"
+]
+
+for cmd in commands:
+    intent, entity = nlp.parse_intent(cmd)
+    response = nlp.execute_intent(intent, entity)
+    print(f"Command: '{cmd}' -> Intent: {intent}, Entity: {entity} -> Response: {response}")
+```
+
+## Integration: AI-Enhanced Robot Controller
+
+Let me combine several AI techniques into a comprehensive robot controller:
+
+```python
+import numpy as np
+import random
+from sklearn.ensemble import RandomForestClassifier
+
+class AIBasedRobotController:
+    def __init__(self):
+        self.path_planner = self._init_path_planner()
+        self.behavior_classifier = self._init_behavior_classifier()
+        self.navigation_memory = []
+        
+    def _init_path_planner(self):
+        """Initialize planning algorithms"""
+        # A* or Dijkstra's algorithm would go here
+        return {
+            'algorithm': 'A*',
+            'current_path': [],
+            'cost_map': np.ones((100, 100))  # 100x100 grid
+        }
+    
+    def _init_behavior_classifier(self):
+        """Initialize behavior prediction model"""
+        return RandomForestClassifier(n_estimators=50)
+    
+    def update_behavior_model(self, sensor_data, actions_taken):
+        """Update the behavior model based on experience"""
+        if len(sensor_data) > 5:  # Need sufficient data
+            self.behavior_classifier.fit(sensor_data, actions_taken)
+    
+    def decide_action(self, sensor_input, goal_location):
+        """Use multiple AI techniques to decide next action"""
+        # 1. Use learned behavior model if available
+        if hasattr(self.behavior_classifier, 'n_features_in_'):
+            try:
+                predicted_action = self.behavior_classifier.predict([sensor_input])[0]
+                return predicted_action
+            except:
+                pass  # Fall back to other methods if prediction fails
+        
+        # 2. Use planning algorithm
+        current_pos = sensor_input[:2]  # Assuming first two values are x, y
+        path = self._plan_path(current_pos, goal_location)
+        
+        if path and len(path) > 1:
+            next_waypoint = path[1]
+            direction = next_waypoint - current_pos
+            # Convert direction to action (simplified)
+            if abs(direction[0]) > abs(direction[1]):
+                return 'move_x' if direction[0] > 0 else 'move_neg_x'
+            else:
+                return 'move_y' if direction[1] > 0 else 'move_neg_y'
+        
+        # 3. Use simple obstacle avoidance if no path
+        return self._simple_avoidance(sensor_input)
+    
+    def _plan_path(self, start, goal):
+        """Simple path planning implementation"""
+        # Simplified implementation - in practice this would use A* or similar
+        path = [start]
+        current = np.array(start)
+        goal = np.array(goal)
+        
+        while np.linalg.norm(current - goal) > 0.5:
+            direction = goal - current
+            step = direction / np.linalg.norm(direction) * 0.1
+            current = current + step
+            path.append(current.copy())
+            
+            if len(path) > 100:  # Safety limit
+                break
+        
+        return path
+    
+    def _simple_avoidance(self, sensor_input):
+        """Simple obstacle avoidance if all else fails"""
+        # Sensor input might contain distance readings from multiple sensors
+        if len(sensor_input) >= 4:  # Assuming 4 distance sensors
+            front_dist, left_dist, right_dist, back_dist = sensor_input[:4]
+            
+            if front_dist < 0.5:  # Obstacle ahead
+                if left_dist > right_dist:
+                    return 'turn_left'
+                else:
+                    return 'turn_right'
+            else:
+                return 'move_forward'
+        
+        return 'stop'
+
+# Example usage
+controller = AIBasedRobotController()
+
+# Simulate robot experience
+sensor_data = []
+actions_taken = []
+
+for episode in range(50):
+    # Simulated sensor input [x_pos, y_pos, front_dist, left_dist, right_dist, back_dist]
+    sensor_input = np.random.random(6) * 10
+    goal_location = np.array([5.0, 5.0])
+    
+    action = controller.decide_action(sensor_input, goal_location)
+    
+    # Record experience for learning
+    sensor_data.append(sensor_input)
+    actions_taken.append(action)
+
+# Update the behavior model with collected experience
+controller.update_behavior_model(sensor_data, actions_taken)
+
+print("AI-based robot controller initialized and trained on simulated experience!")
+```
+
+## Summary
+
+AI has become essential for creating intelligent robots that can operate autonomously in complex, dynamic environments. Key AI technologies in robotics include:
+
+- **Machine Learning**: For learning from experience and adapting to new situations
+- **Deep Learning**: For complex perception tasks like vision and speech recognition
+- **Reinforcement Learning**: For learning optimal behaviors through interaction
+- **Planning Algorithms**: For high-level decision making and task sequencing
+- **Natural Language Processing**: For human-robot interaction
+
+The integration of these AI technologies enables robots to perceive their environment, reason about their goals, learn from experience, and make intelligent decisions in real-time.
+
+:::knowledge-check
+### Knowledge Check
+
+What is the primary benefit of using AI in robotics?
+
+- (x) Enables robots to learn from experience and adapt to dynamic environments
+- ( ) Reduces the cost of robot manufacturing
+- ( ) Eliminates the need for sensors
+- ( ) Makes robots independent of human control
+
+Which type of neural network is most effective for computer vision tasks in robotics?
+
+- ( ) Recurrent Neural Networks (RNNs)
+- (x) Convolutional Neural Networks (CNNs)
+- ( ) Feedforward networks
+- ( ) Autoencoders
+
+In reinforcement learning, what does the epsilon parameter in epsilon-greedy control?
+
+- ( ) Learning rate
+- ( ) Discount factor
+- (x) Exploration vs exploitation balance
+- ( ) Network complexity
+
+:::

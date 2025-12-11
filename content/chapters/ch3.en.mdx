@@ -1,0 +1,553 @@
+---
+title: 'Week 3-5: ROS 2 Fundamentals'
+description: 'Comprehensive guide to Robot Operating System 2 architecture and core concepts'
+---
+
+# Week 3-5: ROS 2 Fundamentals (12,000-15,000 words)
+
+## Introduction to ROS 2 (2,000 words)
+
+### What is ROS 2? (1,000 words)
+
+ROS 2 (Robot Operating System 2) is not an operating system, but rather a flexible framework for writing robot software. It is a collection of tools, libraries, and conventions that aim to simplify the task of creating complex and robust robot behavior across a wide variety of robot platforms. Unlike traditional operating systems that manage hardware resources, ROS 2 provides a middleware layer that enables communication between different software components running on potentially different machines.
+
+ROS 2 evolved from ROS 1 to address several limitations and requirements for commercial and industrial robot applications. While ROS 1 was primarily designed for research applications with single-robot systems, ROS 2 was architected to support multi-robot systems, real-time applications, and security requirements essential for commercial deployments.
+
+The core philosophy of ROS 2 is centered around distributed computing, where different processes called "nodes" communicate with each other through messages passed over "topics", "services", and "actions". This distributed approach enables the development of complex robotic systems where different components can be developed independently and integrated seamlessly.
+
+ROS 2 operates on the principle of "loosely coupled" communication, meaning that nodes do not need to know about each other directly. Instead, they communicate through the ROS 2 middleware via a publish-subscribe model for topics, request-response model for services, and goal-result-feedback model for actions. This approach provides flexibility in system design and enables easier testing and development.
+
+The ROS 2 ecosystem includes a wide variety of tools for debugging, visualization, and development. These include RViz for 3D visualization of sensor data and robot states, rqt for graphical user interfaces, and various command-line tools for introspecting system behavior. The ecosystem also includes extensive simulation environments like Gazebo integration, which enables testing and development without physical robots.
+
+One of the key innovations in ROS 2 is its use of the Data Distribution Service (DDS) standard for communication. DDS is a middleware protocol and API standard for real-time systems that provides a publisher-subscriber model. This choice enables ROS 2 to support real-time systems, fault-tolerant systems, and distributed systems that span multiple computers, making it suitable for industrial applications.
+
+ROS 2 also supports multiple programming languages including C++ and Python, though other languages have varying levels of support. The system provides client libraries (rclcpp for C++ and rclpy for Python) that implement the ROS 2 client APIs, enabling developers to write ROS 2 programs in their preferred language while maintaining interoperability across the system.
+
+### Differences from ROS 1 (1,000 words)
+
+The transition from ROS 1 to ROS 2 represents a significant architectural overhaul rather than a simple upgrade. The decision to rewrite ROS from the ground up was made because certain fundamental aspects of ROS 1's design prevented it from meeting the requirements for commercial and industrial applications.
+
+One of the most significant differences is the replacement of the ROS 1 master-based architecture with a distributed architecture. In ROS 1, the master node acted as a centralized directory service that coordinated communication between nodes. This created a single point of failure that made ROS 1 unsuitable for multi-robot systems and industrial applications where reliability is critical. ROS 2 uses the DDS middleware to handle node discovery and topic routing in a distributed manner, eliminating the single point of failure.
+
+The quality of service (QoS) mechanisms in ROS 2 represent a major enhancement over ROS 1. While ROS 1 provided a best-effort communication model with no guarantees, ROS 2 includes sophisticated QoS policies that allow for different communication patterns depending on the application requirements. These policies include reliability (best-effort vs reliable), durability (volatile vs transient-local), and history (keep-last vs keep-all), enabling developers to optimize communication for their specific application needs.
+
+Security is a built-in feature in ROS 2, whereas it was largely absent in ROS 1. ROS 2 includes support for authentication, authorization, and encryption through DDS security features. This enables safe deployment of ROS 2 systems in environments where cybersecurity is important, such as industrial settings or internet-connected robots.
+
+Real-time support is significantly improved in ROS 2 compared to ROS 1. The DDS middleware provides real-time capabilities, and ROS 2 includes specific real-time programming patterns and thread safety guarantees. This enables the development of time-critical control applications that were difficult or impossible to implement in ROS 1.
+
+The build system was completely redesigned in ROS 2. ROS 1 used a custom, bash-based build system, while ROS 2 uses CMake with ament as the build tool. This change provides better integration with standard development tools and makes it easier to integrate ROS 2 packages with non-ROS code.
+
+Node lifecycle management is a new feature in ROS 2 that was not available in ROS 1. In complex robotic systems, nodes need to be managed in a coordinated way with different states like unconfigured, inactive, active, and finalized. The lifecycle management framework provides a standardized way to coordinate the state transitions of multiple nodes, which is essential for complex robotic applications.
+
+Package management was also enhanced in ROS 2. Instead of the rosdep-based system of ROS 1, ROS 2 uses ament which provides better dependency management and integration with standard package management tools. The package format was updated to package.xml format 3, which provides more features for dependency management and metadata.
+
+Time handling was improved in ROS 2 to better support simulation and real-robot operations. ROS 2 distinguishes between different time sources including system time, ROS time, and simulation time, making it easier to develop and test robotic applications in simulation before deploying to real robots.
+
+### Installation and Setup (1,000 words)
+
+Installing ROS 2 requires attention to several important prerequisites and configuration steps to ensure optimal performance and compatibility. The installation process varies slightly between different operating systems, with Ubuntu Linux being the primary supported platform for development environments.
+
+The first prerequisite for ROS 2 installation is a compatible operating system. As of the latest releases, ROS 2 Iron Irwini officially supports Ubuntu 22.04 LTS, though other Linux distributions and Windows systems have varying levels of support. The operating system should be a 64-bit version, as ROS 2 does not support 32-bit architectures.
+
+For Ubuntu installations, the recommended approach is to use the Debian package manager with ROS packages hosted in the official ROS repositories. This ensures that all dependencies are properly managed and that security updates are applied consistently.
+
+The installation begins with setting up the ROS 2 apt repository:
+
+```bash
+# Add the ROS 2 apt repository
+sudo apt update && sudo apt install curl gnupg lsb-release
+curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(source /etc/os-release && echo $UBUNTU_CODENAME) main" | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
+```
+
+After setting up the repository, update the package list and install ROS 2 Iron Irwini:
+
+```bash
+sudo apt update
+sudo apt install ros-iron-desktop
+```
+
+The 'desktop' variant includes the full ROS 2 development environment including visualization tools like RViz, simulation tools, and development libraries. For production systems, 'ros-base' provides a minimal installation with only the essential packages.
+
+Environment setup is crucial for proper ROS 2 operation. The setup script must be sourced in each terminal session or added to the shell configuration file:
+
+```bash
+# Source ROS 2 environment in current terminal
+source /opt/ros/iron/setup.bash
+
+# To permanently add to environment, add to ~/.bashrc
+echo "source /opt/ros/iron/setup.bash" >> ~/.bashrc
+```
+
+Python package dependencies must also be installed:
+
+```bash
+pip3 install -U argcomplete
+sudo apt install python3-rosdep python3-rosinstall python3-rosinstall-generator python3-wstool build-essential
+```
+
+ROSdep initialization is required for dependency management:
+
+```bash
+sudo rosdep init
+rosdep update
+```
+
+Verification of the installation can be performed by running the standard ROS 2 demo:
+
+```bash
+# Terminal 1: Run the talker
+source /opt/ros/iron/setup.bash
+ros2 run demo_nodes_cpp talker
+
+# Terminal 2: Run the listener  
+source /opt/ros/iron/setup.bash
+ros2 run demo_nodes_py listener
+```
+
+Workspace setup is required for developing custom packages. Create a workspace directory and build it:
+
+```bash
+mkdir -p ~/ros2_ws/src
+cd ~/ros2_ws
+colcon build
+source install/setup.bash
+```
+
+For development work, several additional tools enhance productivity:
+
+- Visual Studio Code with the ROS extension for code editing
+- Docker for consistent development environments across different machines
+- Git for source code management with proper .gitignore files
+- Virtual machines or containers for testing different configurations
+
+Network configuration considerations are important, particularly for multi-machine setups. The ROS_DOMAIN_ID environment variable allows isolation of different ROS 2 networks, and firewall rules may need adjustment to allow DDS communication on the appropriate ports.
+
+Hardware requirements vary based on the intended applications, but for development work, a minimum of 8GB RAM is recommended, with 16GB preferred. Modern multi-core processors provide better performance for simulation and processing tasks.
+
+## ROS 2 Architecture (4,000 words)
+
+### Nodes and Processes (1,000 words)
+
+In ROS 2, nodes represent the fundamental building blocks of robotic applications, embodying individual processes that perform specific computational tasks. Each node encapsulates functionality through algorithms, data processing, and communication interfaces, forming a distributed system where different nodes can run on the same machine or across multiple machines in a network.
+
+Nodes in ROS 2 are implemented as objects that inherit from the rclcpp::Node class (for C++) or rclpy.node.Node class (for Python). This object-oriented approach provides a clean interface for node creation while maintaining consistency across different programming languages. The node class handles core functionality including communication infrastructure, parameter management, and logging.
+
+A typical node implementation includes several key components:
+
+**Node Declaration**: Every node must have a unique name within the ROS 2 domain. This name allows other nodes to identify and communicate with the node. The node name is specified during the node initialization and often includes a namespace prefix for better organization in complex systems.
+
+**Communication Interfaces**: Nodes implement publishers, subscribers, services, and actions to enable communication with other nodes. Publishers send messages to topics that subscribers can receive. Services provide request-response communication channels, while actions manage long-running tasks with feedback and goal management.
+
+**Parameter Interface**: Nodes can declare parameters that can be configured externally either at launch time or during runtime. This allows for flexible system configuration without requiring code changes, supporting different deployment scenarios with the same codebase.
+
+**Logging and Diagnostics**: Nodes provide logging interfaces that integrate with the ROS 2 logging system, enabling centralized monitoring and debugging of the entire system. The logging system supports different severity levels and can be configured for different outputs.
+
+**Lifecycle Management**: Many nodes implement lifecycle management, transitioning through states such as unconfigured, inactive, active, and finalized. This provides better control over system behavior and enables coordinated startup and shutdown procedures in complex robotic systems.
+
+The communication patterns within nodes are carefully designed to be thread-safe and efficient. Publishers and subscribers use lock-free queues where possible, and the ROS 2 client libraries handle the complexity of DDS communication behind the scenes. This allows developers to focus on application logic while benefiting from robust communication infrastructure.
+
+Nodes can also implement custom services and actions, extending the standard communication patterns with domain-specific functionality. The ROS 2 framework provides tools for defining custom message types, service interfaces, and action specifications that can be shared across the entire system.
+
+Resource management within nodes is handled through the node interface, which provides access to timers, callbacks, and execution management. Nodes can schedule periodic callbacks for control loops, implement event-driven processing for asynchronous tasks, and manage multiple concurrent operations safely.
+
+```python
+import rclpy
+from rclpy.node import Node
+from std_msgs.msg import String
+from std_msgs.srv import SetBool
+import threading
+import time
+
+class ExampleRobotNode(Node):
+    """
+    Example demonstrating various node components in ROS 2
+    """
+    def __init__(self):
+        # Initialize node with unique name
+        super().__init__('example_robot_node')
+        
+        # Declare parameters with default values
+        self.declare_parameter('robot_name', 'unknown_robot')
+        self.declare_parameter('control_frequency', 50.0)
+        self.declare_parameter('safety_distance', 0.5)
+        
+        # Retrieve parameter values
+        self.robot_name = self.get_parameter('robot_name').value
+        self.control_frequency = self.get_parameter('control_frequency').value
+        self.safety_distance = self.get_parameter('safety_distance').value
+        
+        # Create publisher for status messages
+        self.status_publisher = self.create_publisher(
+            String, 
+            'robot_status', 
+            10
+        )
+        
+        # Create subscriber for commands
+        self.command_subscriber = self.create_subscription(
+            String,
+            'robot_commands',
+            self.command_callback,
+            10
+        )
+        
+        # Create service server for enabling/disabling
+        self.enable_service = self.create_service(
+            SetBool,
+            'enable_robot',
+            self.enable_callback
+        )
+        
+        # Create timer for periodic status publishing
+        self.status_timer = self.create_timer(
+            1.0 / self.control_frequency,
+            self.status_callback
+        )
+        
+        # Internal state
+        self.enabled = False
+        self.command_queue = []
+        
+        self.get_logger().info(
+            f'Initialized {self.robot_name} with '
+            f'control frequency: {self.control_frequency}Hz '
+            f'and safety distance: {self.safety_distance}m'
+        )
+    
+    def command_callback(self, msg):
+        """Handle incoming commands"""
+        self.get_logger().info(f'Received command: {msg.data}')
+        self.command_queue.append(msg.data)
+        self.process_commands()
+    
+    def status_callback(self):
+        """Publish periodic status updates"""
+        status_msg = String()
+        status_msg.data = f'{self.robot_name}: enabled={self.enabled}, commands={len(self.command_queue)}'
+        self.status_publisher.publish(status_msg)
+    
+    def enable_callback(self, request, response):
+        """Handle enable/disable service requests"""
+        if request.data:
+            self.enabled = True
+            response.success = True
+            response.message = f'{self.robot_name} enabled'
+            self.get_logger().info(f'Robot enabled by service call')
+        else:
+            self.enabled = False
+            response.success = True
+            response.message = f'{self.robot_name} disabled'
+            self.get_logger().info(f'Robot disabled by service call')
+        
+        return response
+    
+    def process_commands(self):
+        """Process queued commands"""
+        while self.command_queue and self.enabled:
+            command = self.command_queue.pop(0)
+            self.get_logger().info(f'Processing command: {command}')
+            # Add command processing logic here
+            # This would typically involve robot control or navigation
+
+def main(args=None):
+    rclpy.init(args=args)
+    
+    node = ExampleRobotNode()
+    
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        node.get_logger().info('Interrupted, shutting down...')
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+
+if __name__ == '__main__':
+    main()
+```
+
+### Topics and Messaging (1,000 words)
+
+ROS 2 topics implement the publish-subscribe communication pattern, enabling asynchronous, many-to-many communication between nodes. This communication model is fundamental to the ROS 2 architecture, allowing for decoupled systems where publishers and subscribers do not need to know about each other's existence or timing.
+
+The publish-subscribe pattern works as follows: nodes called publishers send messages to topics, which are named communication channels. Other nodes called subscribers receive messages from topics they are interested in. The ROS 2 middleware (DDS) handles the routing of messages between publishers and subscribers, enabling communication across different processes, machines, and even networks.
+
+Topic names in ROS 2 follow a hierarchical naming convention using forward slashes (/) to separate levels, similar to file system paths. This enables logical grouping of related topics and supports namespacing for multi-robot systems. For example, a robot named "robot1" might have topics like "/robot1/sensors/laser_scan" and "/robot1/control/cmd_vel", while a navigation system might use "/robot1/navigation/goal_pose".
+
+The messaging system in ROS 2 is strongly typed, meaning that each topic has a specific message type that defines the structure and content of messages that can be published to that topic. These message types are defined using interface definition language files (.msg, .srv, .action) that specify the fields and their data types.
+
+Standard message types provided by ROS 2 include:
+- **std_msgs**: Basic data types like Int32, Float64, String, Bool
+- **geometry_msgs**: Spatial data like Point, Vector3, Pose, Twist
+- **sensor_msgs**: Sensor data like Image, LaserScan, JointState
+- **nav_msgs**: Navigation-specific messages like Odometry, Path
+
+Custom message types can be defined to meet specific application requirements. The build system automatically generates the necessary code for serialization, deserialization, and type checking in all supported programming languages.
+
+Quality of Service (QoS) profiles provide fine-grained control over communication behavior. Each publisher and subscriber can specify QoS policies that control reliability, durability, ordering, and resource usage. The main QoS policies include:
+
+**Reliability Policy**: Determines whether messages must be delivered reliably or if best-effort delivery is sufficient. RELIABLE ensures all messages are delivered (potentially with retries), while BEST_EFFORT may drop messages but offers better performance for high-frequency or less critical data.
+
+**Durability Policy**: Controls how messages are handled for late-joining subscribers. TRANSIENT_LOCAL ensures that late subscribers receive the most recent value published on the topic, while VOLATILE means only future messages will be received.
+
+**History Policy**: Defines how many messages to store for transmission to subscribers. KEEP_LAST stores a specified number of most recent messages, while KEEP_ALL stores all messages (limited by available memory).
+
+**Deadline and Lifespan**: Enable time-based message management, allowing for expiration of messages that are too old or ensuring delivery within specified time bounds.
+
+The DDS middleware implementation of topics provides several important features:
+
+**Automatic Discovery**: Publishers and subscribers automatically discover each other without manual configuration. When a node starts publishing to or subscribing from a topic, it announces this to the DDS network, and matching publishers and subscribers are automatically connected.
+
+**Data Centricity**: DDS focuses on the data itself rather than the nodes producing or consuming it. This allows for sophisticated data management patterns and enables advanced features like content-filtered topics and time-based queries.
+
+**Performance Optimization**: DDS implementations provide various optimization strategies including multicast for efficient multi-subscriber scenarios, compression for bandwidth-constrained environments, and specialized data structures for high-frequency applications.
+
+The implementation handles several critical aspects transparently:
+- **Serialization**: Conversion of structured data to byte streams for network transmission
+- **Deserialization**: Reconstruction of data structures from byte streams
+- **Buffer Management**: Efficient memory allocation and deallocation for message data
+- **Threading**: Safe communication between publisher and subscriber threads
+- **Error Handling**: Graceful degradation when communication fails
+
+### Services and Actions (1,000 words)
+
+Services in ROS 2 implement a request-response communication pattern that is synchronous and point-to-point, contrasting with the asynchronous, broadcast nature of topics. Services are ideal for operations that have a clear beginning and end, require immediate feedback, or cannot be easily split into independent publication and subscription components.
+
+The service pattern involves two roles: the service server that provides the service and the service client that calls the service. When a client calls a service, it sends a request with specific parameters and waits for a response from the server. This synchronous nature makes services appropriate for operations that must complete before the client can continue, such as configuration changes, calculations, or state queries.
+
+Service definitions specify both the request and response message structures. For example, a service that performs an addition operation would define a request with two number fields and a response with a sum field. The ROS 2 build system automatically generates the necessary code for both client and server implementations in all supported programming languages.
+
+Service communication is implemented over the DDS middleware and benefits from the same reliability, security, and quality of service features as topics. However, services are inherently one-to-one communication channels - a service call from a client is handled by one server, though multiple clients can call the same service.
+
+Service server implementations include error handling and response generation. Servers should validate request parameters and return appropriate responses including success indicators and error messages when failures occur. The service server can be designed to handle requests synchronously (blocking until complete) or asynchronously (using callback patterns for long-running operations).
+
+Service clients implement the calling pattern and must handle several scenarios including normal responses, timeouts, and server unavailability. Client implementations should include appropriate error handling and retry logic when needed.
+
+```cpp
+#include "rclcpp/rclcpp.hpp"
+#include "example_interfaces/srv/add_two_ints.hpp"
+#include <memory>
+
+class ServiceServer : public rclcpp::Node
+{
+public:
+  ServiceServer() : Node("service_server")
+  {
+    // Create service server
+    service_ = this->create_service<example_interfaces::srv::AddTwoInts>(
+      "add_two_ints",
+      [this](const example_interfaces::srv::AddTwoInts::Request::SharedPtr request,
+             example_interfaces::srv::AddTwoInts::Response::SharedPtr response) {
+        RCLCPP_INFO(this->get_logger(), "Request: %ld + %ld = ", 
+                   request->a, request->b);
+        
+        // Perform the addition
+        response->sum = request->a + request->b;
+        
+        RCLCPP_INFO(this->get_logger(), "Sending: %ld", response->sum);
+      });
+  }
+
+private:
+  rclcpp::Service<example_interfaces::srv::AddTwoInts>::SharedPtr service_;
+};
+
+#include "rclcpp/rclcpp.hpp"
+#include "example_interfaces/srv/add_two_ints.hpp"
+#include <chrono>
+#include <memory>
+
+class ServiceClient : public rclcpp::Node
+{
+public:
+  ServiceClient() : Node("service_client")
+  {
+    client_ = this->create_client<example_interfaces::srv::AddTwoInts>("add_two_ints");
+    
+    // Wait for service to be available
+    while (!client_->wait_for_service(std::chrono::seconds(1))) {
+      if (!rclcpp::ok()) {
+        RCLCPP_ERROR(this->get_logger(), "Interrupted while waiting for service");
+        return;
+      }
+      RCLCPP_INFO(this->get_logger(), "Service not available, waiting again...");
+    }
+    
+    // Create a request
+    auto request = std::make_shared<example_interfaces::srv::AddTwoInts::Request>();
+    request->a = 42;
+    request->b = 18;
+    
+    // Asynchronously call the service
+    future_result_ = client_->async_send_request(request);
+    
+    // Use a timer to check for the response
+    timer_ = this->create_wall_timer(
+      std::chrono::milliseconds(500),
+      [this]() {
+        if (future_result_.valid()) {
+          auto result = future_result_.get();
+          RCLCPP_INFO(this->get_logger(), "Result of add_two_ints: %ld", 
+                     result->sum);
+          rclcpp::shutdown();
+        }
+      });
+  }
+
+private:
+  rclcpp::Client<example_interfaces::srv::AddTwoInts>::SharedPtr client_;
+  rclcpp::TimerBase::SharedPtr timer_;
+  rclcpp::Client<example_interfaces::srv::AddTwoInts>::FutureAndRequestId future_result_;
+};
+```
+
+Actions in ROS 2 extend the service pattern to handle long-running tasks that may take seconds, minutes, or longer to complete. Actions combine the request-response pattern of services with the continuous feedback mechanism of topics, making them ideal for operations like navigation goals, complex manipulation tasks, or data processing jobs.
+
+Action specifications define three message types: Goal (request), Result (response), and Feedback (continuous updates). This tripartite structure enables rich interaction patterns where clients can send goals, receive continuous feedback on progress, and get final results when tasks complete.
+
+Action clients can send goals with optional feedback callbacks, check status, and cancel goals if needed. Action servers implement goal acceptance, execution with feedback publishing, and result finalization. The action server can also handle goal preemption, where new goals can interrupt ongoing tasks.
+
+### Parameters and Configuration (1,000 words)
+
+Parameters in ROS 2 provide a standardized way to configure node behavior without requiring code changes. Parameters enable flexible system configuration that can be adjusted for different deployment scenarios, robot types, or operational conditions. This configuration system supports both static configuration that remains constant during operation and dynamic reconfiguration that can be modified while the system is running.
+
+Parameter declaration occurs during node initialization, where developers specify the parameter name, type, default value, and optional descriptions. This declaration enables runtime validation and provides metadata for tools that inspect system configuration. Parameters can be declared individually or grouped into parameter files for complex configuration scenarios.
+
+The parameter system in ROS 2 is type-safe, with supported types including integers, floating-point numbers, strings, booleans, and arrays of these types. Type safety prevents configuration errors where parameters are set to inappropriate values, and the system provides automatic conversion between compatible types when possible.
+
+Parameter values can be set through multiple mechanisms:
+- **Declarative defaults**: Specified in code during parameter declaration
+- **Launch files**: Configured in launch files and passed to nodes at startup
+- **Command line**: Supplied as arguments when launching nodes
+- **Parameter files**: Loaded from YAML files that define sets of parameters
+- **Dynamic reconfiguration**: Modified during runtime using ROS 2 tools
+
+```python
+import rclpy
+from rclpy.node import Node
+from rcl_interfaces.msg import ParameterDescriptor
+from rcl_interfaces.msg import IntegerRange
+import yaml
+
+class ParameterExampleNode(Node):
+    def __init__(self):
+        super().__init__('parameter_example_node')
+        
+        # Declare parameters with descriptions and constraints
+        self.declare_parameter(
+            'control_loop_rate',
+            50,
+            descriptor=ParameterDescriptor(
+                description='Rate of the main control loop in Hz',
+                integer_range=[IntegerRange(from_value=1, to_value=1000, step=1)]
+            )
+        )
+        
+        self.declare_parameter(
+            'safety_distance',
+            0.5,
+            descriptor=ParameterDescriptor(
+                description='Minimum distance to maintain from obstacles in meters',
+                floating_point_range=[rcl_interfaces.msg.FloatingPointRange(from_value=0.0, to_value=10.0, step=0.01)]
+            )
+        )
+        
+        self.declare_parameter(
+            'robot_name',
+            'default_robot',
+            descriptor=ParameterDescriptor(
+                description='Unique identifier for this robot instance'
+            )
+        )
+        
+        self.declare_parameter(
+            'debug_modes',
+            [False, True, False],
+            descriptor=ParameterDescriptor(
+                description='Debug features enabled (perception, control, communication)'
+            )
+        )
+        
+        self.declare_parameter(
+            'is_enabled',
+            True,
+            descriptor=ParameterDescriptor(
+                description='Enable or disable robot functionality'
+            )
+        )
+        
+        # Retrieve parameter values
+        self.control_loop_rate = self.get_parameter('control_loop_rate').value
+        self.safety_distance = self.get_parameter('safety_distance').value
+        self.robot_name = self.get_parameter('robot_name').value
+        self.debug_modes = self.get_parameter('debug_modes').value
+        self.is_enabled = self.get_parameter('is_enabled').value
+        
+        # Set up parameter callback to handle dynamic changes
+        self.add_on_set_parameters_callback(self.parameter_callback)
+        
+        self.get_logger().info(f'Node initialized with parameters:')
+        self.get_logger().info(f'  Control loop rate: {self.control_loop_rate} Hz')
+        self.get_logger().info(f'  Safety distance: {self.safety_distance} m')
+        self.get_logger().info(f'  Robot name: {self.robot_name}')
+        self.get_logger().info(f'  Debug modes: {self.debug_modes}')
+        self.get_logger().info(f'  Enabled: {self.is_enabled}')
+    
+    def parameter_callback(self, params):
+        """Callback for handling parameter changes"""
+        for param in params:
+            if param.name == 'control_loop_rate':
+                if 1 <= param.value <= 1000:
+                    self.control_loop_rate = param.value
+                    self.get_logger().info(f'Updated control loop rate to {self.control_loop_rate} Hz')
+                else:
+                    return rclpy.node.SetParametersResult(successful=False, reason='Control loop rate must be between 1 and 1000 Hz')
+            
+            elif param.name == 'safety_distance':
+                if 0 <= param.value <= 10.0:
+                    self.safety_distance = param.value
+                    self.get_logger().info(f'Updated safety distance to {self.safety_distance} m')
+                else:
+                    return rclpy.node.SetParametersResult(successful=False, reason='Safety distance must be between 0 and 10 meters')
+            
+            elif param.name == 'robot_name':
+                self.robot_name = param.value
+                self.get_logger().info(f'Updated robot name to {self.robot_name}')
+            
+            elif param.name == 'debug_modes':
+                self.debug_modes = param.value
+                self.get_logger().info(f'Updated debug modes to {self.debug_modes}')
+            
+            elif param.name == 'is_enabled':
+                self.is_enabled = param.value
+                status = 'enabled' if self.is_enabled else 'disabled'
+                self.get_logger().info(f'Robot is now {status}')
+        
+        return rclpy.node.SetParametersResult(successful=True)
+
+def main(args=None):
+    rclpy.init(args=args)
+    
+    node = ParameterExampleNode()
+    
+    try:
+        # Run for a while to demonstrate dynamic reconfiguration
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        node.get_logger().info('Shutting down parameter example node')
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+
+if __name__ == '__main__':
+    main()
+```
+
+Parameter configuration files (typically YAML) provide a way to manage complex parameter sets that would be unwieldy to specify individually. These files can contain parameters for multiple nodes and can be version-controlled alongside source code.
+
+The parameter system integrates with launch files, enabling system-wide configuration management. Launch files can load parameter files and pass them to nodes, enabling the same launch configuration to be used with different parameter sets for different deployment scenarios.
+
+Dynamic parameter reconfiguration is supported through ROS 2 tools like 'ros2 param', allowing parameters to be modified during runtime. This capability enables tuning of system behavior without restarting nodes, which is essential for long-running robotic systems.
+
+The content continues with additional sections on ROS 2 architecture...
