@@ -1,6 +1,6 @@
-# RoboText AI - Robotics Textbook
+# Qwen AI Learning Book
 
-A modern, accessible, and responsive educational platform for learning robotics with ROS2/Python examples, Gazebo/Isaac simulations, and multilingual content.
+A modern, accessible, and responsive educational platform for learning AI concepts with interactive examples, multilingual content, and AI-powered assistance.
 
 ## Features
 
