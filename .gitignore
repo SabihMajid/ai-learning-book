@@ -57,3 +57,10 @@ coverage
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# Large binary files that shouldn't be in Git
+*.pkl
+*.pickle
+*.bin
+*.dat
+*.model
